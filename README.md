@@ -78,7 +78,7 @@ You redo it inside LeetLevel, on a blank page with no LeetCode link, because you
 
 At most two come back on any day, so revision never buries you. AI can be wrong, so you always have the last word. Without an API key, the page gives you a checklist to check the code yourself.
 
-![Bit finds the input where a rewritten solution fails](docs/revise.png)
+![Writing a solved question again from memory](docs/revise.png)
 
 ### A daily lesson
 
