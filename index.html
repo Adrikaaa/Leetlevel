@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeetLevel</title>
+<meta name="claude:search" content="A browser game about keeping a daily coding practice streak alive for one week. The player picks problems from a growing pile, spots the right pattern, and handles notifications and tiredness. A pop-up study coach shows a real practice roadmap and gives hints. Pixel-art bedroom scene in plum, mint and yellow. A resource-management quiz game.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="coach.css">
+</head>
+<body>
+<main id="game">
+  <header id="hud" hidden>
+    <div class="when"><strong id="dayName"></strong><span id="clock"></span></div>
+    <ol id="week" aria-label="Streak this week"></ol>
+    <div class="meter"><label for="energy">Energy</label><meter id="energy" min="0" max="100" low="30"></meter><b id="energyNum"></b></div>
+    <div class="meter"><label for="backlog">Backlog</label><meter id="backlog" min="0"></meter><b id="backlogNum"></b></div>
+    <div class="sys"><button id="coachBtn" type="button">Study coach</button><button id="mute" type="button">Sound on</button><button id="pause" type="button">Pause</button></div>
+  </header>
+  <canvas id="scene" width="320" height="110" aria-hidden="true"></canvas>
+  <section id="play" hidden>
+    <div id="queue"></div>
+    <div id="desk" aria-live="polite"></div>
+    <div id="tools"></div>
+    <div id="pings"></div>
+  </section>
+  <section id="panel"></section>
+</main>
+<dialog id="coach" aria-label="Study coach">
+  <header>
+    <canvas id="owl" width="16" height="16" aria-hidden="true"></canvas>
+    <div><h2>Study coach</h2><p id="sum"></p></div>
+    <button id="tab" type="button">Roadmap</button>
+    <button id="shut" type="button">Close</button>
+  </header>
+  <section id="chat">
+    <div id="log" role="log" aria-live="polite"></div>
+    <div id="asks">
+      <button type="button">What should I study today?</button>
+      <button type="button">How much is left?</button>
+      <button type="button">Show my roadmap</button>
+      <button type="button">I missed yesterday</button>
+    </div>
+    <form id="form"><input id="msg" aria-label="Message to your coach" maxlength="1500" autocomplete="off" placeholder="I solved 2 stack problems"><button class="go">Send</button></form>
+  </section>
+  <section id="road">
+    <div class="total"><i id="totalBar"></i></div>
+    <p id="eta"></p>
+    <p><label for="pace">Problems a day</label><select id="pace"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></p>
+    <p>Tap + each time you solve a real problem.</p>
+    <ol id="topics"></ol>
+  </section>
+</dialog>
+<script src="js/problems.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/daily.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
