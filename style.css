@@ -90,6 +90,12 @@ meter::-moz-meter-bar { background: var(--mint); }
 #panel .real { list-style: none; padding: 0; }
 .real li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 0; }
 .real a { flex: 1 1 160px; font-size: 18px; }
+#lcForm { margin: 12px 0; }
+#lcForm label { display: block; font-size: 18px; margin-bottom: 6px; }
+#lcForm div { display: flex; flex-wrap: wrap; gap: 8px; }
+#lcUser { font: inherit; min-height: 44px; flex: 0 1 280px; border: 0; border-radius: 4px; padding: 6px 12px; background: var(--paper); color: var(--ink); }
+#lcUser:focus-visible { outline: 3px solid var(--sun); }
+.real i { font-style: normal; color: var(--soft); padding: 10px 0; }
 .real b { color: var(--mint); padding: 10px 14px; }
 .stats { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 14px 0; }
 .stats b { display: block; font: 700 40px/1 Pixelify, monospace; color: var(--sun); }

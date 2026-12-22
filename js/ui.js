@@ -88,13 +88,47 @@
     cleared: 'The desk is clear.',
     sleep: 'You stopped on purpose and went to bed.',
   };
+  function leetcode(g) {
+    if (g.real.every((p) => p.done)) return '';
+    const form = (label) => `<form id="lcForm"><label for="lcUser">${label}</label><div><input id="lcUser" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="LeetCode username"><button>Connect</button></div></form>`;
+    if (!LeetCode.user) return form(LeetCode.state === 'missing' ? 'That is not a LeetCode username. Try again:' : 'Connect your public LeetCode profile to check these automatically');
+    if (LeetCode.state === 'missing') return form(`No LeetCode profile is called ${LeetCode.user}. Try again:`);
+    const text = {
+      idle: `Connected to ${LeetCode.user}.`,
+      checking: `Checking ${LeetCode.user} on LeetCode...`,
+      ok: `Checked ${LeetCode.user}. LeetCode shows no accepted solution from today for the ones still open.`,
+      down: 'LeetCode could not be checked right now, so mark your solves yourself.',
+    }[LeetCode.state];
+    return `<p>${text}</p><p><button data-do="check" ${LeetCode.state === 'checking' ? 'disabled' : ''}>Check LeetCode now</button> <button data-do="unlink">Change username</button></p>`;
+  }
+  // The honest button is only for when LeetCode can't be checked.
+  const byHand = () => !LeetCode.user || LeetCode.state === 'down' || LeetCode.state === 'missing';
+
+  function markSolved(id) {
+    const p = game.solvedForReal(id);
+    if (p) Coach.add(p.answer);
+  }
+  async function checkLeetCode() {
+    const g = game;
+    if (!g || g.phase !== 'night' || !LeetCode.user || g.real.every((p) => p.done)) return;
+    const pending = LeetCode.check(g.real);
+    render();
+    const found = await pending;
+    if (game === g && g.phase === 'night') {
+      found.forEach((p) => markSolved(p.id));
+      after();
+      saveDaily();
+    }
+    render();
+  }
+
   function night(g) {
     const n = g.night;
     const mark = g.marks.at(-1);
     const last = g.marks.length === DAYS.length;
     const list = g.real.length ? `<h3>Now solve them for real</h3>
       <p>${mark ? 'Your streak is safe. Any you leave come back tomorrow.' : `Solve at least one on LeetCode ${daily ? 'before midnight' : 'before the next day'} to keep your streak. Any you leave come back tomorrow.`}</p>
-      <ul class="real">${g.real.map((p) => `<li>${tag(p)}<a href="${p.url}" target="_blank" rel="noopener">${p.title}</a>${p.done ? '<b>Solved</b>' : `<button data-do="real" data-i="${p.id}">I solved it</button>`}</li>`).join('')}</ul>` : '';
+      <ul class="real">${g.real.map((p) => `<li>${tag(p)}<a href="${p.url}" target="_blank" rel="noopener">${p.title}</a>${p.done ? '<b>Solved</b>' : byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : '<i>Not solved yet</i>'}</li>`).join('')}</ul>${leetcode(g)}` : '';
     const wait = Daily.untilMidnight(new Date());
     const go = locked() && !(last && mark !== null)
       ? `<p><strong>${last ? 'The week ends' : `Day ${g.day + 2} opens`} at midnight, in ${wait}.</strong></p><button data-do="coach">Open the study coach</button> <button data-do="home">Back to the start</button>`
@@ -177,7 +211,8 @@
     root.classList.toggle('busy', !!(g && g.desk));
     $('pause').hidden = !playing;
     $('panel').classList.toggle('over', paused);
-    set('panel', paused ? '<h2>Paused</h2><p>The streak will wait.</p><button class="go" data-do="pause">Keep going</button>'
+    // Do not redraw the panel under someone typing their username.
+    if (document.activeElement?.id !== 'lcUser') set('panel', paused ? '<h2>Paused</h2><p>The streak will wait.</p><button class="go" data-do="pause">Keep going</button>'
       : !g ? title() : { brief, night, end }[g.phase]?.(g) ?? '');
     if (!g) return;
     set('dayName', dayName(g.day));
@@ -229,10 +264,9 @@
     back: () => game.putBack(),
     got: () => game.gotIt(),
     sleep: () => game.sleepNow(),
-    real: (i) => {
-      const p = game.solvedForReal(Number(i));
-      if (p) Coach.add(p.answer);
-    },
+    real: (i) => markSolved(Number(i)),
+    check: () => { checkLeetCode(); },
+    unlink: () => LeetCode.setUser(''),
     tool: (i) => game.useTool(i),
     yes: (i) => game.reply(Number(i), true),
     no: (i) => game.reply(Number(i), false),
@@ -268,6 +302,16 @@
     const b = e.target.closest('[data-do]');
     if (b && !b.disabled) act(b.dataset.do, b.dataset.i);
   });
+  document.addEventListener('submit', (e) => {
+    if (e.target.id !== 'lcForm') return;
+    e.preventDefault();
+    LeetCode.setUser($('lcUser').value);
+    $('lcUser').blur();
+    render();
+    checkLeetCode();
+  });
+  // Coming back from the LeetCode tab checks again.
+  window.addEventListener('focus', checkLeetCode);
   $('pause').addEventListener('click', () => act('pause'));
   $('coachBtn').addEventListener('click', () => act('coach'));
   $('mute').addEventListener('click', () => { $('mute').textContent = Sound.toggle() ? 'Sound on' : 'Sound off'; });
@@ -297,7 +341,7 @@
       const before = game.phase;
       game.tick(dt);
       after();
-      if (game.phase !== before) saveDaily();
+      if (game.phase !== before) { saveDaily(); checkLeetCode(); }
     }
     // Between days nothing moves but the countdown, so once a second is enough.
     if ((game && game.phase === 'play' && !paused) || now - drawn > 1000) { drawn = now; render(); }

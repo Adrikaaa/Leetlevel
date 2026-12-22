@@ -13,7 +13,7 @@ Keeping up with DSA practice is hard for ordinary reasons. You're tired, the pho
 The game runs on real days. You play one evening per day for seven days, and the next evening opens at midnight.
 
 1. **Spot the pattern.** Pick a problem from the pile and choose the pattern that solves it before the evening ends.
-2. **Solve it for real.** Each problem links to its LeetCode page. Solve it there, then press **I solved it**.
+2. **Solve it for real.** Each problem links to its LeetCode page. Solve it there and the game checks your public LeetCode profile for it.
 3. **Keep the streak.** You need one real solve before midnight. Miss two days in a row and the run ends.
 
 What helps in real life is what helps in the game:
@@ -26,7 +26,7 @@ What helps in real life is what helps in the game:
 | Putting things off | Unsolved problems stay on the pile, and a pile of 18 ends the run |
 | Some days are bad | One solved problem is enough to save the day |
 
-The game can't see your LeetCode account, so **I solved it** runs on honesty.
+Enter your LeetCode username after an evening to turn on the check. It reads only your public list of recent accepted solutions and counts the ones from today. LeetCode has no official API for this, so if the check fails, or you play without connecting, you press **I solved it** instead.
 
 Keys: `1` to `9` to choose, `C` for a chai break, `P` to put the phone away, `H` for a hint, `S` to stop for the night, `X` to dismiss a notification, `Esc` to pause.
 
@@ -44,9 +44,11 @@ Problems you solve through the game are added to the roadmap, and patterns you g
 
 ## Run it
 
-Open `index.html` in a browser. There's no build step, and progress is saved in that browser. The coach uses built-in replies.
+Open `index.html` in a browser. There's no build step, and progress is saved in that browser. Opened this way, or on GitHub Pages, you press **I solved it** yourself and the coach uses built-in replies.
 
-To give the coach AI replies, deploy the repo to [Vercel](https://vercel.com) and set `ANTHROPIC_API_KEY` in the project's environment variables. The key stays on the server in `api/coach.mjs`. Never commit it, and set a spend limit on it, because anyone with the link can use the chat.
+For the automatic LeetCode check, deploy the repo to [Vercel](https://vercel.com). It needs no settings.
+
+To also give the coach AI replies, set `ANTHROPIC_API_KEY` in the project's environment variables. The key stays on the server in `api/coach.mjs`. Never commit it, and set a spend limit on it, because anyone with the link can use the chat.
 
 To record a demo, add `#week` to the address and reload. All seven evenings then play in a row.
 
@@ -59,7 +61,7 @@ npm test
 
 ## How it's built
 
-Plain HTML, CSS and JavaScript, plus one serverless function for the coach. The art is drawn on a canvas and the sounds are synthesised, so there are no image or audio assets in the game.
+Plain HTML, CSS and JavaScript, plus two serverless functions. The art is drawn on a canvas and the sounds are synthesised, so there are no image or audio assets in the game.
 
 | File | What it does |
 | --- | --- |
@@ -67,6 +69,7 @@ Plain HTML, CSS and JavaScript, plus one serverless function for the coach. The 
 | `js/daily.js` | Real days and the midnight unlock |
 | `js/problems.js` | Problems, patterns and LeetCode links |
 | `js/plan.js` | Roadmap, progress and built-in coach replies |
+| `js/leetcode.js`, `api/leetcode.mjs` | LeetCode profile check |
 | `api/coach.mjs` | AI coach endpoint |
 
 Fonts: Pixelify Sans and Atkinson Hyperlegible, with licences in `fonts/`. LeetLevel is not affiliated with LeetCode.
