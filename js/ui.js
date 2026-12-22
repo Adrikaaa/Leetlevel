@@ -330,7 +330,7 @@
     const shown = g || (run && run.game.phase !== 'end' ? run.game : null);
     const week = g ? DAYS.map((d, i) => ({ name: d.name, now: i === g.day, mark: g.marks[i] })) : weekOf(run);
     const day = week.find((d) => d.now);
-    const lit = shown ? shown.streak + (shown.outside && shown.phase !== 'night' ? 1 : 0) : run && run.game.ending === 'won' ? run.game.streak : 0;
+    const lit = shown ? shown.streak + (shown.outside && !['night', 'end'].includes(shown.phase) ? 1 : 0) : run && run.game.ending === 'won' ? run.game.streak : 0;
     set('dayName', day.name);
     set('clock', !g ? (day.mark === true ? 'Done for today' : 'Today') : g.phase === 'play' ? (stopped(g) ? 'Clock stopped' : `${time(g)} left`) : g.phase === 'brief' ? 'Evening' : 'Night');
     $('streak').className = lit ? 'lit' : '';

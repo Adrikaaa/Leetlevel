@@ -246,5 +246,5 @@ button.mascot:hover:not(:disabled) { background: none; }
   #panel .path .map h2 { margin-top: 0; }
   .sheet .show { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* In the pixel font Z looks like 2, so question names and the sheet's name use the text font. */
-#panel .sheet h2, #desk h2, #panel .map h2 { font-family: Atkinson, sans-serif; line-height: 1.2; }
+/* In the pixel font Z looks like 2 and 5 looks like S, so question names, the sheet's name and the streak use the text font. */
+#panel .sheet h2, #desk h2, #panel .map h2, #panel .result h2 { font-family: Atkinson, sans-serif; line-height: 1.2; }
