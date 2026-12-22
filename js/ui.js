@@ -20,9 +20,16 @@
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   const today = () => Daily.dayNumber(new Date());
+  // Weeks used to start on whatever day you joined. Moves such a run onto Monday to Sunday.
+  function alignWeek({ calendar: day, game: g }) {
+    const shift = Daily.weekday(day) - g.day;
+    if (shift < 0) return;
+    Object.assign(g, { day: g.day + shift, firstDay: shift, marks: [...Array(shift).fill('before'), ...g.marks], version: 3 });
+  }
   function loadDaily() {
     try {
       const data = JSON.parse(localStorage.getItem('jop-daily'));
+      if (data && data.game.version === 2) alignWeek(data);
       return data ? { calendar: data.calendar, game: Game.load(PROBLEMS, data.game) } : null;
     } catch { return null; }
   }
@@ -32,8 +39,6 @@
     try { localStorage.setItem('jop-daily', JSON.stringify({ calendar, game: game.save() })); } catch { /* the run lasts until the tab closes */ }
   }
   const locked = () => daily && game.phase === 'night' && today() <= calendar;
-  // In a daily run the names follow the real calendar.
-  const dayName = (i) => (daily ? new Date((calendar - game.day + i) * 86400000).toLocaleDateString('en', { weekday: 'long', timeZone: 'UTC' }) : DAYS[i].name);
   function roadmapStop() {
     const s = Coach.stats();
     return s.next ? `Next on your roadmap: ${plural(Math.min(s.pace, s.next.left), 'problem')} on ${s.next.name}. ${s.done} of ${s.total} done so far.` : 'Your roadmap is finished.';
@@ -66,7 +71,7 @@
   function brief(g) {
     const d = g.today;
     const revise = g.queue.filter((p) => p.revise).length;
-    return `<h2>${dayName(g.day)}: ${d.title}</h2><p>${d.note}</p>
+    return `<h2>${g.today.name}: ${d.title}</h2><p>${d.note}</p>
       ${[false, 'frozen'].includes(g.marks.at(-1)) ? '<p><strong>You missed the last day. Solve at least one today, or the week ends.</strong></p>' : ''}
       ${daily ? `<p>${roadmapStop()}</p><p><button data-do="coach">Open the study coach</button></p>` : ''}
       <p>${plural(g.queue.length, 'problem')} on your desk${revise ? `, including ${revise} to revise from last night` : ''}.</p>
@@ -126,7 +131,7 @@
       <ul class="real">${g.real.map((p) => `<li>${tag(p)}<a href="${p.url}" target="_blank" rel="noopener">${p.title}</a>${p.done ? '<b>Solved</b>' : byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : '<i>Not solved yet</i>'}</li>`).join('')}</ul>${leetcode(g)}` : '';
     const wait = Daily.untilMidnight(new Date());
     const go = locked() && !(last && mark !== null)
-      ? `<p><strong>${last ? 'The week ends' : `Day ${g.day + 2} opens`} at midnight, in ${wait}.</strong></p><button data-do="coach">Open the study coach</button> <button data-do="home">Back to your roadmap</button>`
+      ? `<p><strong>${last ? 'The week ends' : `${DAYS[g.day + 1].name}'s lesson opens`} at midnight, in ${wait}.</strong></p><button data-do="coach">Open the study coach</button> <button data-do="home">Back to your roadmap</button>`
       : `<button class="go" data-do="${daily && !last ? 'daily' : 'next'}">${last ? 'Finish the week' : 'Next day'}</button>`;
     const safe = mark === true;
     const face = safe ? 'flame' : mark === 'frozen' ? 'freeze' : 'flameOff';
@@ -167,10 +172,17 @@
     const topic = Coach.stats().topics.find((t) => t.name === p.answer);
     return `${stepper(done ? 4 : 2)}${tag(p)}<h2>${p.title}</h2>
       <p><strong>${p.answer}.</strong> ${p.why}</p>
+      <details><summary>Read the question again</summary>${question(p)}</details>
       <h3>Your plan</h3><ol class="plan">${Plan.STEPS[p.answer].map((x) => `<li>${x}</li>`).join('')}</ol>
       ${done ? `<p class="cleared">Solved for real. ${p.answer} is now ${topic.done} of ${topic.goal} on your roadmap.</p>`
         : `<div class="row">${link(p, 'big')}${byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : ''}</div><p>The clock is stopped. Take as long as you need, then come back here.</p>${leetcode(g)}`}
       <div class="row"><button class="${done ? 'go' : ''}" data-do="proceed">${done ? 'Continue' : 'Solve it later'}</button></div>`;
+  }
+
+  function question(p) {
+    const q = QUESTIONS[p.id];
+    return `<p class="ask">${q.ask}</p><div class="show">${Pictures.draw(q.pic)}<div>
+      ${q.ex.map(([input, output, why], i) => `<div class="example"><b>Example ${i + 1}</b><p><span>Input</span><code>${input}</code></p><p><span>Output</span><code>${output}</code></p>${why ? `<p><span>Why</span>${why}</p>` : ''}</div>`).join('')}</div></div>`;
   }
 
   function desk(g) {
@@ -183,7 +195,7 @@
       return `<h2>${g.solvedToday ? 'What next?' : 'Pick a problem'}</h2><p class="clue">${tip}</p>${toast ? `<p>${toast}</p>` : ''}
         ${g.solvedToday ? '<div class="row"><button class="go" data-do="sleep"><kbd>S</kbd>Call it a night</button></div>' : ''}`;
     }
-    const head = `${stepper(d.state === 'read' ? 0 : 1)}${tag(d.p)}${d.p.revise ? ' <em class="tag revise">Revise</em>' : ''}<h2>${d.p.title}</h2><p class="clue">${d.p.clue}</p>`;
+    const head = `${stepper(d.state === 'read' ? 0 : 1)}${tag(d.p)}${d.p.revise ? ' <em class="tag revise">Revise</em>' : ''}<h2>${d.p.title}</h2>`;
     if (d.state === 'code') {
       return `${head}<p><strong>${d.p.answer}.</strong> ${d.p.why}</p><div class="bar"><i id="work"></i></div>
         <p>${d.cold ? 'Writing it up slowly. You started cold on a big one.' : 'Writing it up.'}</p>`;
@@ -193,25 +205,22 @@
         <p>It comes back tomorrow as revision. The clock is stopped while you read.</p>
         <div class="row"><button class="go" data-do="got"><kbd>Enter</kbd>Got it</button></div>`;
     }
-    return `${head}<div class="options">${d.options.map((o, i) =>
+    return `${head}${question(d.p)}<h3>Which pattern fits?</h3><div class="options">${d.options.map((o, i) =>
       `<button data-do="answer" data-i="${i}" ${d.out.includes(i) ? 'disabled class="out"' : ''}><kbd>${i + 1}</kbd>${o}</button>`).join('')}</div>
       <div class="row">${link(d.p)}<button class="plain" data-do="back">Put it back</button>${toast ? `<span>${toast}</span>` : ''}</div>`;
   }
 
   function tools(g) {
     const t = g.tools;
-    const stopped = g.desk && g.desk.state !== 'read';
+    const busy = g.desk && g.desk.state !== 'read';
     const read = g.desk && g.desk.state === 'read';
-    const b = (key, name, label, note, off) => `<button data-do="tool" data-i="${name}" ${!t[name] || stopped || off ? 'disabled' : ''}><kbd>${key}</kbd>${label}<small>${t[name] ? note : 'Used up for today'}</small></button>`;
-    return b('C', 'chai', 'Chai break', '+24 energy, costs some time')
-      + b('H', 'hint', 'Read a hint', `Rules out wrong patterns, ${t.hint} left`, !read);
+    const b = (key, name, label, note, off) => `<button data-do="tool" data-i="${name}" ${!t[name] || busy || off ? 'disabled' : ''}><kbd>${key}</kbd>${label}<small>${t[name] ? note : 'Used up for today'}</small></button>`;
+    return b('C', 'chai', 'Chai break', '+24 energy, costs 20 seconds')
+      + b('H', 'hint', 'Read a hint', `Rules out wrong patterns, costs 10 seconds, ${t.hint} left`, !read);
   }
 
-  const time = (g) => {
-    const m = Math.floor((1 - g.time / g.today.len) * 240 * (g.today.len < 30 ? 0.5 : 1)) + (g.today.len < 30 ? 120 : 0);
-    if (g.time <= 0) return '12:00 AM';
-    return `${8 + Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} PM`;
-  };
+  const time = (g) => { const s = Math.ceil(g.time); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const stopped = (g) => !!g.desk && ['why', 'spotted'].includes(g.desk.state);
 
   function render() {
     const g = game;
@@ -226,9 +235,9 @@
     if (document.activeElement?.id !== 'lcUser') set('panel', paused ? '<h2>Paused</h2><p>The streak will wait.</p><button class="go" data-do="pause">Keep going</button>'
       : !g ? home() : { brief, night, end }[g.phase]?.(g) ?? '');
     if (!g) return;
-    set('dayName', dayName(g.day));
-    set('clock', playing ? time(g) : g.phase === 'brief' ? 'Evening' : 'Night');
-    set('week', DAYS.map((d, i) => `<li class="${g.marks[i] === true ? 'kept' : g.marks[i] === false ? 'missed' : g.marks[i] === 'frozen' ? 'frozen' : ''} ${i === g.day ? 'now' : ''}" title="${dayName(i)}">${dayName(i)[0]}</li>`).join(''));
+    set('dayName', g.today.name);
+    set('clock', playing ? (stopped(g) ? 'Clock stopped' : `${time(g)} left`) : g.phase === 'brief' ? 'Evening' : 'Night');
+    set('week', DAYS.map((d, i) => `<li class="${g.marks[i] === true ? 'kept' : g.marks[i] === false ? 'missed' : g.marks[i] === 'frozen' ? 'frozen' : g.marks[i] === 'before' ? 'before' : ''} ${i === g.day ? 'now' : ''}" title="${d.name}">${d.name[0]}</li>`).join(''));
     $('energy').value = Math.max(0, g.energy);
     set('energyNum', String(Math.max(0, Math.ceil(g.energy))));
     $('backlog').max = BACKLOG_LIMIT;
@@ -268,7 +277,7 @@
       } else {
         // A finished week hands its streak to the next one, unless days were missed in between.
         const keep = run && run.game.ending === 'won' && today() - run.calendar <= 1;
-        game = newWeek(keep ? run.game.streak : 0, keep ? run.game.freezes : 1);
+        game = newWeek(keep ? run.game.streak : 0, keep ? run.game.freezes : 1, Daily.weekday(today()));
         calendar = today();
       }
     },
@@ -289,7 +298,7 @@
     },
     pause: () => { if (paused || (game && game.phase === 'play')) paused = !paused; },
   };
-  const newWeek = (streak, freezes) => new Game(PROBLEMS, { topics: Plan.TOPICS.map((t) => t.name), solved: Profile.solved, streak, freezes });
+  const newWeek = (streak, freezes, firstDay = 0) => new Game(PROBLEMS, { firstDay, topics: Plan.TOPICS.map((t) => t.name), solved: Profile.solved, streak, freezes });
 
   function act(name, i) {
     const from = game;
