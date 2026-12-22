@@ -1,66 +1,143 @@
 # LeetLevel
 
-A daily DSA game with a visible roadmap. Spot the pattern in a short lesson, solve the real problem on LeetCode, and keep your streak alive.
+**A daily DSA game that turns Striver's A2Z sheet into a roadmap you actually finish.** Solve the real problem on LeetCode, keep your streak alive, and write old problems again from memory so they stick.
 
-![The home screen: Bit the cat, today's lesson and the DSA roadmap](docs/home.png)
+![The home screen: Bit the cat, today's questions and the roadmap](docs/home.png)
 
-## The problem
+- [Why I made it](#why-i-made-it)
+- [Why use it](#why-use-it)
+- [How a day works](#how-a-day-works)
+- [Every feature](#every-feature)
+- [Run it](#run-it)
+- [How it's built](#how-its-built)
+
+## Why I made it
 
 I want to practise DSA every day, and I stop by Wednesday. I'm tired, unsolved problems pile up, and I can't see how far I've come or what to do next. One missed day turns into a missed week.
 
-## How to play
+LeetLevel is that week as a game. What gets you through it in the game is what gets you through it in real life.
 
-The home screen shows your streak and a short list of what to do today. Press a problem to read a short summary with an example, open it on LeetCode, solve it and come back. One new problem keeps the streak.
+## Why use it
 
-The roadmap follows [Striver's A2Z DSA sheet](https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2/): 17 topics and the 249 questions on it that LeetCode has, in his order. Press a topic to see its questions step by step. 11 of them need LeetCode Premium, so they are marked as extras and never block you.
+A problem sheet tells you what to solve. It doesn't get you to open it on a tired Wednesday.
 
-**Revision.** A solved problem comes back after 2, 7 and 21 days, mixed in with the new ones. You write it again on a blank page inside LeetLevel, with no LeetCode link, because your old solution is one click away there. Then you check it against the example and say how it went. A bad try comes back tomorrow. The page doesn't run your code.
+| What goes wrong | What LeetLevel does |
+| --- | --- |
+| "What do I even study next?" | Shows the next three questions on the sheet, every day |
+| Starting is the hardest part | Asks for one question. An easy one first makes the next two cost half the energy |
+| A missed day turns into a missed week | A streak freeze covers one missed day, so you can come back |
+| You solve a question once and forget it | Brings it back after 2, 7 and 21 days, to write again from memory |
+| Your old solution is one click away on LeetCode | You redo it here, on a blank page with no LeetCode link |
+| You know the topic, but not when to use it | Lessons train you to spot the pattern before you write any code |
+| You get stuck and open the solution | Bit the cat gives you a hint, then a deeper one, and never the answer |
+| Points in a game don't teach you anything | A question only counts once you've solved it on LeetCode |
+
+## How a day works
+
+1. **Open the home screen.** It shows your streak and today's questions.
+2. **Press a question.** Read a short summary and an example.
+3. **Solve it on LeetCode.** One button opens the real problem.
+4. **Come back.** LeetLevel checks your public LeetCode profile, or you press **I solved it**. The question is ticked off and your streak is safe.
+5. **Redo an old one.** When a question marked **Revise** is on the list, write it again from memory.
+
+One new question is enough. The rest is there if you want more.
+
+## Every feature
+
+### Striver's A2Z sheet as a roadmap
+
+The roadmap follows [Striver's A2Z DSA sheet](https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2/), in his order: 17 topics, from the basics to dynamic programming, tries and advanced strings. It has the 249 questions from the sheet that are on LeetCode, with their LeetCode names.
+
+It shows how many you've solved, how many are left, where you are and the date you'll finish at your pace. 11 questions need LeetCode Premium. They're marked as extras and don't count towards the total, so 238 is the number to beat.
+
+### A page for every topic
+
+Press a topic, such as Arrays, to see all its questions step by step. Each one shows its difficulty, whether you've solved it, and a link to LeetCode. The next one to do is highlighted.
+
+![The Arrays page, with its questions in order](docs/topic.png)
+
+### A summary of every question
+
+Every question has a short summary in plain words, at least one example, and in most cases a picture of the example. If you don't know where to start, **Show me a plan** names the pattern and gives you three steps to think through.
+
+![A question with its picture, example and LeetCode link](docs/question.png)
+
+### Solve on LeetCode, come back, tick it off
+
+Enter your LeetCode username once. When you come back from LeetCode, the game looks for an accepted solution from today and ticks the question off by itself. It reads only your public profile and never asks for a password. If the check isn't available, the **I solved it** button does the same job.
+
+### Revision from memory
+
+Solving a question once isn't the same as knowing it. A solved question comes back **2 days later, then after 7 more days, then after 21 more**, mixed in with the new questions.
+
+You redo it inside LeetLevel, on a blank page with no LeetCode link, because your old solution is waiting for you there. When you're done, the page shows the pattern and a checklist, and you follow your code through the example.
+
+- Got it right? It comes back later, and after the third time it counts as learned.
+- Not yet? It comes back tomorrow.
+
+At most two come back on any day, so revision never buries you. The page doesn't run your code. You check it yourself.
 
 ![Redoing a solved question on a blank page](docs/revise.png)
 
-Or play today's lesson, where you practise spotting the pattern first:
+### A daily lesson
 
-LeetLevel gives you one lesson per real day, with about four minutes on the clock. The next one opens at midnight, and weeks run Monday to Sunday.
+There's one lesson per real day, and the next one opens at midnight. You sit at your desk in the evening with a few questions waiting and about four minutes on the clock.
 
-1. **Spot the pattern.** Pick a problem, read the question with its picture and examples, and choose the pattern that fits.
-2. **Make a plan.** You get three steps to think through for that pattern. The clock stops from here on.
-3. **Solve it on LeetCode.** Every question links to the real problem.
-4. **Come back.** The game checks your public LeetCode profile, or you press **I solved it**. The problem is ticked off your roadmap.
+1. **Pick a question** from the pile.
+2. **Spot the pattern**, such as two pointers or binary search. A wrong pick tells you why, and the question comes back the next day.
+3. **Get a plan** of three steps. The clock stops here.
+4. **Solve it on LeetCode.** A question only clears once it's solved for real.
 
-![A question opened from the roadmap, with its picture, examples and LeetCode link](docs/question.png)
+![A lesson: which pattern fits this question?](docs/lesson.png)
 
-What helps in real life is what helps in the game:
+Each weekday feels like a real one. On Wednesday you start tired, on Friday you have plans, and on Saturday you slept badly.
 
-| In real life | In the game |
-| --- | --- |
-| A game score impresses nobody | A problem only clears once it's solved on LeetCode |
-| "What do I even study next?" | Striver's sheet as a roadmap shows what's done, what's left and where you are |
-| Starting is the hardest part | An easy first problem makes the next two cost half the energy |
-| Some days are bad | One real solve keeps the streak, and a freeze covers one missed day |
-| You solve it once and forget it | Solved problems come back, to be written again from memory |
-| You forget what you got wrong | A wrong answer explains the pattern, and the problem comes back the next day |
+### Energy and backlog
 
-Two missed days in a row, or 18 problems left waiting, end the week. The roadmap stays.
+- **Energy** drops as the evening goes on and when you solve questions. Run out and you fall asleep at the desk. Going to bed early gives you more for tomorrow.
+- **Warm up** with an easy question, and the next two cost half the energy. Start cold on a harder one, and it costs almost double.
+- **Chai** gives you energy for a little time. **Hints** rule out wrong patterns.
+- **Backlog** is everything you left unsolved. If it reaches 18, the week ends.
 
-Keys: `1` to `9` to choose, `C` for a chai break, `H` for a hint, `S` to stop for the night, `Esc` to pause.
+### A streak that forgives one bad day
 
-## Bit, the study coach
+The big flame in the top bar is your streak, next to a Monday to Sunday tracker. One question solved on LeetCode keeps it going.
 
-![The chat window with Bit the cat](docs/coach.png)
+You start with one streak freeze, which covers a missed day. Every five days in a row earns another, and you can hold two. Miss two days in a row and the week ends. Your roadmap and solved questions always stay.
 
-Bit is the cat, and also the chatbot. Press the cat in the corner to chat. Ask what to study today or how much is left. Tell it "I solved 2 stack problems" and it ticks them off your roadmap. Describe a problem you're stuck on and it gives you a hint, then a deeper one. It is built never to give the solution.
+### Bit, the study coach
+
+Bit is the cat, and also a chatbot. Press the cat in the corner to chat.
+
+- **Plan:** "What should I study today?" or "How much is left?"
+- **Log:** "I solved 2 stack problems" ticks them off your roadmap.
+- **Get unstuck:** describe the problem and Bit gives you a hint, then a deeper one. Bit is built never to give the solution.
+- **Get going again:** "I missed yesterday" gets you a small first step, not a lecture.
+
+Bit works without any setup, using built-in replies. With an API key, Claude writes the answers.
+
+![Chatting with Bit the cat](docs/coach.png)
+
+### Small things
+
+- A pixel-art bedroom that changes with the time, your energy and your backlog
+- A **Home** button on every other screen
+- Works on laptops and phones
+- Sound effects you can switch off
+- No account, and your progress is saved in your own browser
+- Keys in a lesson: `1` to `9` to choose, `C` for chai, `H` for a hint, `S` to stop for the night, `Esc` to pause
 
 ## Run it
 
-Open `index.html` in a browser. There's no build step, and progress is saved in that browser. Opened this way, or on GitHub Pages, you press **I solved it** yourself and the coach uses built-in replies.
+Open `index.html` in a browser. There's no build step. Opened this way, you press **I solved it** yourself, and Bit uses the built-in replies.
 
-For the automatic LeetCode check, deploy the repo to [Vercel](https://vercel.com). It needs no settings. The check reads only the public list of recent accepted solutions and counts the ones from today. LeetCode has no official API for this, so if it fails, the **I solved it** button comes back.
+**To check LeetCode automatically**, import the repo on [Vercel](https://vercel.com/new) and keep the default settings. LeetCode has no official API for this, so if the check fails, the **I solved it** button comes back.
 
-To also give the coach AI replies, set `ANTHROPIC_API_KEY` in the Vercel project's environment variables. Never commit the key, and set a spend limit on it, because anyone with the link can use the chat.
+**To give Bit AI replies**, set `ANTHROPIC_API_KEY` in the Vercel project's environment variables. Never commit the key, and set a spend limit on it, because anyone with the link can use the chat.
 
-To record a demo, add `#week` to the address and reload. Seven days play in a row and nothing is saved.
+**To record a demo**, add `#week` to the address and reload. Seven days play in a row, solved questions come back for revision at once, and nothing is saved.
 
-## Test it
+**To run the tests:**
 
 ```
 npm install
@@ -73,19 +150,21 @@ Plain HTML, CSS and JavaScript, plus two serverless functions. The art is drawn 
 
 | File | What it does |
 | --- | --- |
-| `js/engine.js` | Lesson rules, energy, streak and freezes |
-| `js/daily.js` | Real days and the midnight unlock |
 | `js/sheet.js` | The question list: order, summaries, examples and pictures |
 | `js/patterns.js`, `js/problems.js` | Patterns, plans and LeetCode links |
 | `js/pictures.js` | Draws the pictures |
-| `js/revise.js` | When a solved problem comes back |
-| `js/plan.js` | Roadmap, plans and built-in coach replies |
-| `js/home.js` | Home screen and roadmap |
+| `js/engine.js` | Lesson rules, energy, streak and freezes |
+| `js/daily.js` | Real days and the midnight unlock |
+| `js/revise.js` | When a solved question comes back |
+| `js/profile.js` | Solved questions and XP, saved in the browser |
+| `js/plan.js`, `js/coach.js` | Progress, built-in replies and the chat window |
+| `js/home.js`, `js/ui.js` | Home screen, topic pages and every other screen |
+| `js/scene.js`, `js/sprites.js`, `js/sound.js` | The bedroom, Bit and the sounds |
 | `js/leetcode.js`, `api/leetcode.mjs` | LeetCode profile check |
-| `api/coach.mjs` | AI coach endpoint |
+| `api/coach.mjs` | AI replies from Claude |
 
-The question order comes from Striver's A2Z DSA sheet by Raj Vikramaditya (takeUforward). The summaries and examples are written for this game. LeetLevel is not affiliated with takeUforward.
+## Credits
 
-Fonts: Pixelify Sans and Atkinson Hyperlegible, with licences in `fonts/`. LeetLevel is not affiliated with LeetCode.
+The question order comes from Striver's A2Z DSA sheet by Raj Vikramaditya (takeUforward). The summaries and examples are written for this game. Fonts are Pixelify Sans and Atkinson Hyperlegible, with licences in `fonts/`. LeetLevel is not affiliated with takeUforward or LeetCode.
 
 Built for LARPATHON 2026 with help from Claude Code.
