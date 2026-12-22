@@ -1,13 +1,13 @@
 // All game rules, with no drawing and no DOM, so they can be tested in Node.
 (function (root) {
   const DAYS = [
-    { name: 'Monday', title: 'Fresh start', note: 'You promised yourself: some DSA every single day.', len: 240, add: 3 },
-    { name: 'Tuesday', title: 'The second day', note: 'The new-start feeling is gone. This is where most people skip.', len: 240, add: 3 },
-    { name: 'Wednesday', title: 'Long day', note: 'You get home tired and start with 25 less energy.', len: 240, add: 3, tired: 25 },
-    { name: 'Thursday', title: 'Everyone else is ahead', note: 'Someone posted a 500-day streak. Yours is the only one that counts.', len: 240, add: 3 },
-    { name: 'Friday', title: 'Plans tonight', note: 'You only have half an evening. One problem still counts.', len: 150, add: 3 },
-    { name: 'Saturday', title: 'Slept badly', note: 'Energy drains faster all evening.', len: 240, add: 4, drain: 1.5 },
-    { name: 'Sunday', title: 'One day left', note: 'Everything you put off is waiting on the desk.', len: 270, add: 4 },
+    { name: 'Monday', title: 'Fresh start', note: 'You promised yourself: some DSA every single day.', len: 45, add: 3 },
+    { name: 'Tuesday', title: 'The second day', note: 'The new-start feeling is gone. This is where most people skip.', len: 45, add: 3 },
+    { name: 'Wednesday', title: 'Long day', note: 'You get home tired and start with 25 less energy.', len: 45, add: 3, tired: 25 },
+    { name: 'Thursday', title: 'Everyone else is ahead', note: 'Someone posted a 500-day streak. Yours is the only one that counts.', len: 45, add: 3 },
+    { name: 'Friday', title: 'Plans tonight', note: 'You only have half an evening. One problem still counts.', len: 25, add: 3 },
+    { name: 'Saturday', title: 'Slept badly', note: 'Energy drains faster all evening.', len: 45, add: 4, drain: 1.5 },
+    { name: 'Sunday', title: 'One day left', note: 'Everything you put off is waiting on the desk.', len: 50, add: 4 },
   ];
   const OPEN_TOPICS = 3; // how many unfinished topics new problems come from
   const LEVELS = {
@@ -19,18 +19,16 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
   class Game {
-    // The week always runs Monday to Sunday. firstDay says which day the player joined on.
     // topics: names in study order. solved: ids solved in earlier weeks. streak and freezes carry over.
-    constructor(problems, { topics = [], solved = [], streak = 0, freezes = 1, firstDay = 0, rng = Math.random } = {}) {
+    constructor(problems, { topics = [], solved = [], streak = 0, freezes = 1, rng = Math.random } = {}) {
       this.rng = rng;
       this.events = [];
-      this.day = firstDay;
-      this.firstDay = firstDay;
+      this.day = 0;
       this.energy = 100;
       this.queue = [];
       this.later = [];
       this.desk = null;
-      this.marks = Array(firstDay).fill('before'); // one entry per day: 'before' if not joined yet, true if kept, 'frozen' if a freeze covered it, false if missed, null until a real solve decides it
+      this.marks = []; // one entry per finished day: true if kept, 'frozen' if a freeze covered it, false if missed, null until a real solve decides it
       this.streak = streak;
       this.best = streak;
       this.freezes = freezes;
@@ -54,8 +52,7 @@
       return a;
     }
     emit(type, data) { this.events.push({ type, ...data }); }
-    // Whatever the weekday, the first lesson is a fresh start.
-    get today() { return this.day === this.firstDay ? { ...DAYS[0], name: DAYS[this.day].name } : DAYS[this.day]; }
+    get today() { return DAYS[this.day]; }
     get xpToday() { return this.score - this.dawn; }
     get backlog() { return this.queue.length + this.later.length + (this.desk && this.desk.state !== 'spotted' ? 1 : 0); }
 
@@ -96,10 +93,10 @@
     // Runs are saved between days, never in the middle of one.
     save() {
       const { rng, events, missed, pool, ...rest } = this;
-      return { ...rest, missed: [...missed.keys()], pool: pool.map((list) => list.map((p) => p.id)), version: 3 };
+      return { ...rest, missed: [...missed.keys()], pool: pool.map((list) => list.map((p) => p.id)), version: 2 };
     }
     static load(problems, data, rng = Math.random) {
-      if (data.version !== 3) throw new Error('Saved by an older version');
+      if (data.version !== 2) throw new Error('Saved by an older version');
       const byId = (ids) => ids.map((id) => problems.find((p) => p.id === id)).filter(Boolean);
       const g = Object.assign(Object.create(Game.prototype), data, { rng, events: [] });
       g.missed = new Map(byId(data.missed).map((p) => [p.id, p]));
@@ -184,14 +181,14 @@
       if (this.phase !== 'play' || !this.tools[name] || (this.desk && this.desk.state !== 'read')) return;
       if (name === 'chai') {
         this.energy = Math.min(100, this.energy + 24);
-        this.time = Math.max(0, this.time - 20);
+        this.time = Math.max(0, this.time - 5);
       } else {
         const d = this.desk;
         if (!d || d.state !== 'read') return;
         const wrong = d.options.map((_, i) => i).filter((i) => d.options[i] !== d.p.answer && !d.out.includes(i));
         if (!wrong.length) return;
         d.out.push(...this.shuffle(wrong).slice(0, Math.max(1, wrong.length - 1)));
-        this.time = Math.max(0, this.time - 10);
+        this.time = Math.max(0, this.time - 3);
       }
       this.tools[name]--;
       this.emit(name);
@@ -203,7 +200,7 @@
       if (this.phase !== 'play' || (this.desk && ['why', 'spotted'].includes(this.desk.state))) return;
       const d = this.today;
       this.time = Math.max(0, this.time - dt);
-      this.energy -= dt * 0.15 * (d.drain || 1);
+      this.energy -= dt * 0.8 * (d.drain || 1);
       const coding = this.desk && this.desk.state === 'code';
       if (coding) {
         this.desk.left -= dt;
@@ -220,7 +217,7 @@
       const kept = this.solvedToday > 0;
       this.marks.push(kept ? null : false);
       const before = Math.max(0, this.energy);
-      const early = reason === 'sleep' || reason === 'cleared' ? Math.min(25, this.time / 8) : 0;
+      const early = reason === 'sleep' || reason === 'cleared' ? Math.min(25, this.time) : 0;
       this.energy = reason === 'burnout' ? 40 : clamp(before + 34 + early, 0, 100);
       this.night = { reason, kept, solved: this.solvedToday, early: Math.round(early), energy: Math.round(this.energy) };
       this.phase = 'night';

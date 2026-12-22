@@ -29,11 +29,6 @@ test('a skipped calendar day uses the freeze, two in a row end the week', () => 
   assert.equal(h.phase, 'end'); assert.equal(h.ending, 'twice');
 });
 
-test('weekdays start on Monday', () => {
-  assert.equal(Daily.weekday(Daily.dayNumber(new Date(2026, 11, 21))), 0);
-  assert.equal(Daily.weekday(Daily.dayNumber(new Date(2026, 11, 27))), 6);
-});
-
 test('day numbers follow local midnight', () => {
   const a = Daily.dayNumber(new Date(2026, 11, 22, 23, 59));
   assert.equal(Daily.dayNumber(new Date(2026, 11, 23, 0, 0)), a + 1);

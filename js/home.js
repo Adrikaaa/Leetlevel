@@ -72,7 +72,7 @@ const Home = (() => {
       <h1>LeetLevel</h1>
       <div class="mascot">${Sprites.img(face, 112, 'Bit the cat')}<p>${text}</p></div>
       <button class="go wide" data-do="${start.action}">${start.label}</button>
-      ${countdown ? `<p class="soft">Next lesson opens at midnight, ${countdown} from now.</p>` : ''}
+      ${countdown ? `<p class="soft">Next lesson opens in ${countdown}.</p>` : ''}
       ${demo ? '<p class="soft">Recording mode. Seven days play in a row and nothing is saved.</p>' : ''}
       <ul class="chips">
         <li>${Sprites.img(streak ? 'flame' : 'flameOff', 40)}<div><b>${streak}</b>day streak</div></li>
@@ -83,7 +83,7 @@ const Home = (() => {
       <button class="wide" data-do="coach">Ask the study coach</button>
     </aside><div class="path">${overview(profile.solved, stats)}<h2>Problems, step by step</h2>${path(profile.solved)}
       <details><summary>How it works</summary><ul>
-        <li>One lesson a day, about four minutes on the clock. It stops while you solve on LeetCode. Pick a problem and spot the pattern that solves it.</li>
+        <li>One lesson a day. Pick a problem and spot the pattern that solves it.</li>
         <li>Follow the steps for that problem, solve it on LeetCode and come back. One real solve before midnight keeps the streak.</li>
         <li>An easy first problem warms you up, so the next two cost half the energy.</li>
         <li>A freeze covers one missed day. Every 5-day streak earns another.</li>

@@ -6,7 +6,7 @@
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--plum); color: var(--paper); font: 16px/1.45 Atkinson, system-ui, sans-serif; overflow-x: clip; font-variant-ligatures: none; }
+body { margin: 0; background: var(--plum); color: var(--paper); font: 16px/1.45 Atkinson, system-ui, sans-serif; overflow-x: clip; }
 h1, h2, h3, .when strong, .meter b { font-family: Pixelify, monospace; line-height: 1.05; margin: 0; }
 p { margin: 0; }
 a { color: var(--sun); font-weight: 700; }
@@ -180,19 +180,6 @@ summary { cursor: pointer; min-height: 32px; font-weight: 700; }
 .stop:hover { color: var(--ink); }
 .unit { scroll-margin-top: 16px; }
 @media (max-width: 760px) { .title #scene { height: 96px; } #panel .map ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stop { padding: 8px; gap: 8px; } }
-#week .before { opacity: .35; }
-#clock { font-size: 17px; font-weight: 700; white-space: nowrap; min-width: 100px; }
-.busy #scene { height: clamp(90px, 17vh, 170px); object-position: 50% 34%; }
-#desk .ask { font-size: 19px; line-height: 1.5; max-width: 68ch; }
-.pic { margin: 16px 0; padding: 16px; background: #f3e4f8; overflow-x: auto; text-align: center; }
-.pic svg { max-width: 100%; height: auto; font-family: Atkinson, sans-serif; }
-.pic figcaption { font-weight: 700; margin-top: 6px; }
-.example { border-left: 6px solid var(--mint); padding: 4px 0 4px 14px; margin: 12px 0; font-size: 17px; }
-.example p { display: flex; gap: 10px; margin: 3px 0; }
-.example span { flex: none; width: 58px; color: #7b5c82; }
-.example code { font: 700 16px/1.5 ui-monospace, Consolas, Menlo, monospace; overflow-wrap: anywhere; }
-@media (min-width: 900px) { .show { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; } }
-#desk details { margin: 12px 0; }
 @media (prefers-reduced-motion: reduce) { .node.next, .safe img { animation: none; } }
 /* The pixel font's 2, 5 and 8 look alike when small, so numbers use the text font. */
 .meter b, .stop b, .unit header b, #panel .chips b, .stats b { font-family: Atkinson, sans-serif; }

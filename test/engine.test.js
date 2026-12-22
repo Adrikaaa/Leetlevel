@@ -10,23 +10,6 @@ const right = (g) => g.answer(g.desk.options.indexOf(g.desk.p.answer));
 const spot = (g, i = 0) => { g.pick(i); right(g); run(g, 7); g.proceed(); };
 const wrong = (g) => g.answer(g.desk.options.findIndex((o) => o !== g.desk.p.answer));
 
-test('every problem has a full question with an example and a picture', () => {
-  const QUESTIONS = require('../js/questions.js');
-  assert.equal(Object.keys(QUESTIONS).length, PROBLEMS.length);
-  for (const p of PROBLEMS) {
-    const q = QUESTIONS[p.id];
-    assert.ok(q && q.ask.length > 60 && q.ex.length && q.ex.every((e) => e.length >= 2) && q.pic, p.title);
-  }
-});
-
-test('a week joined on Tuesday still ends on Sunday', () => {
-  const g = new Game(PROBLEMS, { topics, firstDay: 1 });
-  assert.equal(g.today.name, 'Tuesday'); assert.equal(g.today.title, 'Fresh start');
-  let days = 0;
-  while (g.phase !== 'end') { g.startDay(); spot(g); g.sleepNow(); g.solvedForReal(g.real[0].id); g.nextDay(); days++; }
-  assert.equal(days, 6); assert.equal(g.streak, 6); assert.equal(g.marks[0], 'before');
-});
-
 test('problem bank is well formed and large enough for a week', () => {
   for (const p of PROBLEMS) {
     assert.ok(!p.wrong.includes(p.answer), p.title);
@@ -66,15 +49,15 @@ test('a wrong answer stops the clock and returns tomorrow as revision', () => {
 
 test('a freeze covers one missed day, but not two in a row', () => {
   const g = start({ streak: 4 });
-  run(g, 400);
+  run(g, 60);
   assert.deepEqual(g.marks, ['frozen']); assert.equal(g.streak, 4); assert.equal(g.freezes, 0);
-  g.nextDay(); g.startDay(); run(g, 400);
+  g.nextDay(); g.startDay(); run(g, 60);
   assert.equal(g.phase, 'end'); assert.equal(g.ending, 'twice'); assert.equal(g.streak, 0);
 });
 
 test('without a freeze a missed day resets the streak', () => {
   const g = start({ streak: 4, freezes: 0 });
-  run(g, 400);
+  run(g, 60);
   assert.deepEqual(g.marks, [false]); assert.equal(g.streak, 0); assert.equal(g.phase, 'night');
 });
 
@@ -118,7 +101,7 @@ test('the clock stops after spotting a pattern, and solving it right away saves 
   const g = start();
   g.pick(0); right(g); run(g, 7);
   assert.equal(g.desk.state, 'spotted');
-  const time = g.time; run(g, 400); assert.equal(g.time, time);
+  const time = g.time; run(g, 60); assert.equal(g.time, time);
   g.solvedForReal(g.desk.p.id); g.proceed(); g.sleepNow();
   assert.deepEqual(g.marks, [true]); assert.equal(g.streak, 1);
 });

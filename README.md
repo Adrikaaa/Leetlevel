@@ -10,14 +10,14 @@ I want to practise DSA every day, and I stop by Wednesday. I'm tired, unsolved p
 
 ## How to play
 
-LeetLevel gives you one lesson per real day, with about four minutes on the clock. The next one opens at midnight, and weeks run Monday to Sunday.
+LeetLevel gives you one lesson per real day. The next one opens at midnight.
 
-1. **Spot the pattern.** Pick a problem, read the question with its picture and examples, and choose the pattern that fits.
-2. **Make a plan.** You get three steps to think through for that pattern. The clock stops from here on.
+1. **Spot the pattern.** Pick a problem from the pile and choose the pattern that fits before the evening ends.
+2. **Make a plan.** You get three steps to think through for that pattern. The clock stops here.
 3. **Solve it on LeetCode.** Every question links to the real problem.
 4. **Come back.** The game checks your public LeetCode profile, or you press **I solved it**. The problem is ticked off your roadmap.
 
-![A full question with its picture, examples and pattern choices](docs/question.png)
+![A question with its plan and the LeetCode link](docs/question.png)
 
 What helps in real life is what helps in the game:
 
@@ -65,7 +65,6 @@ Plain HTML, CSS and JavaScript, plus two serverless functions. The art is drawn 
 | `js/engine.js` | Lesson rules, energy, streak and freezes |
 | `js/daily.js` | Real days and the midnight unlock |
 | `js/problems.js` | Problems, patterns and LeetCode links |
-| `js/questions.js`, `js/pictures.js` | Full questions, examples and pictures |
 | `js/plan.js` | Roadmap, plans and built-in coach replies |
 | `js/home.js` | Home screen and roadmap |
 | `js/leetcode.js`, `api/leetcode.mjs` | LeetCode profile check |
