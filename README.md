@@ -10,6 +10,10 @@ I want to practise DSA every day, and I stop by Wednesday. I'm tired, unsolved p
 
 ## How to play
 
+The home screen shows your streak and a short list of what to do today. Press a problem to read the question with its picture and examples, open it on LeetCode, solve it and come back. One solved problem keeps the streak.
+
+Or play today's lesson, which mixes patterns so you learn to spot them:
+
 LeetLevel gives you one lesson per real day, with about four minutes on the clock. The next one opens at midnight, and weeks run Monday to Sunday.
 
 1. **Spot the pattern.** Pick a problem, read the question with its picture and examples, and choose the pattern that fits.
@@ -17,7 +21,7 @@ LeetLevel gives you one lesson per real day, with about four minutes on the cloc
 3. **Solve it on LeetCode.** Every question links to the real problem.
 4. **Come back.** The game checks your public LeetCode profile, or you press **I solved it**. The problem is ticked off your roadmap.
 
-![A full question with its picture, examples and pattern choices](docs/question.png)
+![A question opened from the roadmap, with its picture, examples and LeetCode link](docs/question.png)
 
 What helps in real life is what helps in the game:
 
@@ -33,11 +37,11 @@ Two missed days in a row, or 18 problems left waiting, end the week. The roadmap
 
 Keys: `1` to `9` to choose, `C` for a chai break, `H` for a hint, `S` to stop for the night, `Esc` to pause.
 
-## The study coach
+## Bit, the study coach
 
-![The study coach pop-up, with a chat on the left and the roadmap on the right](docs/coach.png)
+![The chat window with Bit the cat](docs/coach.png)
 
-The coach opens over the game. Ask what to study today or how much is left. Tell it "I solved 2 stack problems" and it ticks them off your roadmap. Describe a problem you're stuck on and it gives you a hint, then a deeper one. It is built never to give the solution.
+Bit is the cat, and also the chatbot. Press the cat in the corner to chat. Ask what to study today or how much is left. Tell it "I solved 2 stack problems" and it ticks them off your roadmap. Describe a problem you're stuck on and it gives you a hint, then a deeper one. It is built never to give the solution.
 
 ## Run it
 

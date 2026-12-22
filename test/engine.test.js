@@ -27,6 +27,22 @@ test('a week joined on Tuesday still ends on Sunday', () => {
   assert.equal(days, 6); assert.equal(g.streak, 6); assert.equal(g.marks[0], 'before');
 });
 
+test('solving from the roadmap counts for today', () => {
+  const pick = PROBLEMS.find((p) => p.id === 'two-sum');
+  const before = new Game(PROBLEMS, { topics });
+  before.solvedOutside(pick);
+  assert.ok(![...before.queue, ...before.pool.flat()].some((p) => p.id === pick.id));
+  before.skipDay();
+  assert.equal(before.marks[0], true); assert.equal(before.streak, 1); assert.equal(before.freezes, 1);
+
+  const late = start(); run(late, 400);
+  assert.equal(late.marks[0], 'frozen');
+  late.solvedOutside(pick);
+  assert.equal(late.marks[0], true); assert.equal(late.freezes, 1); assert.equal(late.streak, 1);
+  late.solvedOutside(PROBLEMS.find((p) => p.id === 'valid-anagram'));
+  assert.equal(late.streak, 1);
+});
+
 test('problem bank is well formed and large enough for a week', () => {
   for (const p of PROBLEMS) {
     assert.ok(!p.wrong.includes(p.answer), p.title);

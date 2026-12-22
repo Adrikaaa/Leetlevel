@@ -10,6 +10,7 @@
   let calendar = 0; // the real day the daily run is on
   let paused = false;
   let toast = '';
+  let openId = null; // the question opened from the roadmap
   let clock = 0;
   let prev = 0;
   let drawn = 0;
@@ -57,6 +58,13 @@
     if (run) run.tonight = (run.game.phase === 'night' || run.game.phase === 'end') && today() <= run.calendar;
     return run;
   }
+  function weekOf(run) {
+    const g = run && run.game;
+    // A finished week from earlier says nothing about this one.
+    const old = !g || (g.phase === 'end' && !run.tonight);
+    const now = QUICK ? 0 : Daily.weekday(today());
+    return DAYS.map((d, i) => ({ name: d.name, now: i === now, mark: old ? null : i === now && g.outside && g.phase === 'brief' ? true : g.marks[i] }));
+  }
   function home() {
     const run = currentRun();
     const g = run && run.game;
@@ -65,7 +73,8 @@
     else if (g && g.phase === 'end') start = run.tonight && g.ending === 'won' ? { action: 'coach', label: 'Done for today' } : { action: 'daily', label: run.justEnded ? 'See how the week ended' : 'Start a new week' };
     else if (g && run.tonight) start = { action: 'daily', label: g.marks.at(-1) === null ? 'Solve one for real' : "See today's problems" };
     else if (g) start = { action: 'daily', label: g.phase === 'play' ? 'Continue your lesson' : "Start today's lesson" };
-    return Home.html({ run, profile: Profile, stats: Coach.stats(), demo: QUICK, start, countdown: run && run.tonight ? Daily.untilMidnight(new Date()) : '' });
+    const week = weekOf(run);
+    return Home.html({ run, profile: Profile, stats: Coach.stats(), demo: QUICK, start, countdown: run && run.tonight ? Daily.untilMidnight(new Date()) : '', week });
   }
 
   function brief(g) {
@@ -73,7 +82,7 @@
     const revise = g.queue.filter((p) => p.revise).length;
     return `<h2>${g.today.name}: ${d.title}</h2><p>${d.note}</p>
       ${[false, 'frozen'].includes(g.marks.at(-1)) ? '<p><strong>You missed the last day. Solve at least one today, or the week ends.</strong></p>' : ''}
-      ${daily ? `<p>${roadmapStop()}</p><p><button data-do="coach">Open the study coach</button></p>` : ''}
+      ${daily ? `<p>${roadmapStop()}</p><p><button data-do="coach">Chat with Bit</button></p>` : ''}
       <p>${plural(g.queue.length, 'problem')} on your desk${revise ? `, including ${revise} to revise from last night` : ''}.</p>
       <button class="go" data-do="day">Start the lesson</button>`;
   }
@@ -106,9 +115,36 @@
     if (!p) return;
     Profile.addSolved(p.id);
   }
+  // Ticks off a question solved from the roadmap, and lets it count for today's streak.
+  function solveFromRoadmap(id) {
+    const p = PROBLEMS.find((x) => x.id === id);
+    if (!p || Profile.solved.includes(id)) return;
+    let xp = LEVELS[p.level].points * 2;
+    if (!QUICK) {
+      ACTIONS.daily();
+      const before = game.score;
+      game.solvedOutside(p);
+      if (game.phase !== 'end') xp = game.score - before;
+      after();
+      saveDaily();
+      game = null;
+    }
+    Profile.addSolved(id);
+    Profile.addXp(xp);
+  }
+  async function checkOpen() {
+    const p = PROBLEMS.find((x) => x.id === openId);
+    if (!p || !LeetCode.user || Profile.solved.includes(p.id)) return;
+    const pending = LeetCode.check([{ ...p, done: false }]);
+    render();
+    const found = await pending;
+    if (!game) found.forEach((x) => solveFromRoadmap(x.id));
+    render();
+  }
   async function checkLeetCode() {
+    if (!game) return checkOpen();
     const g = game;
-    if (!g || !(g.phase === 'night' || g.desk?.state === 'spotted') || !LeetCode.user || g.real.every((p) => p.done)) return;
+    if (!(g.phase === 'night' || g.desk?.state === 'spotted') || !LeetCode.user || g.real.every((p) => p.done)) return;
     const pending = LeetCode.check(g.real);
     render();
     const found = await pending;
@@ -131,13 +167,13 @@
       <ul class="real">${g.real.map((p) => `<li>${tag(p)}<a href="${p.url}" target="_blank" rel="noopener">${p.title}</a>${p.done ? '<b>Solved</b>' : byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : '<i>Not solved yet</i>'}</li>`).join('')}</ul>${leetcode(g)}` : '';
     const wait = Daily.untilMidnight(new Date());
     const go = locked() && !(last && mark !== null)
-      ? `<p><strong>${last ? 'The week ends' : `${DAYS[g.day + 1].name}'s lesson opens`} at midnight, in ${wait}.</strong></p><button data-do="coach">Open the study coach</button> <button data-do="home">Back to your roadmap</button>`
+      ? `<p><strong>${last ? 'The week ends' : `${DAYS[g.day + 1].name}'s lesson opens`} at midnight, in ${wait}.</strong></p><button data-do="coach">Chat with Bit</button> <button data-do="home">Back to your roadmap</button>`
       : `<button class="go" data-do="${daily && !last ? 'daily' : 'next'}">${last ? 'Finish the week' : 'Next day'}</button>`;
     const safe = mark === true;
     const face = safe ? 'flame' : mark === 'frozen' ? 'freeze' : 'flameOff';
     const title = safe ? `${plural(g.streak, 'day')} in a row` : mark === null ? 'Streak not safe yet' : mark === 'frozen' ? 'Streak frozen' : 'Streak broken';
     return `<div class="result ${safe ? 'safe' : ''}">${Sprites.img(face, 96)}<div><h2>${title}</h2><p>+${g.xpToday} XP today</p></div></div>
-      <p>${NIGHT[n.reason]} ${n.solved ? `You cracked ${n.solved} tonight.` : `Nothing solved today. ${mark === 'frozen' ? 'A streak freeze covered it. ' : ''}Do not miss tomorrow, even if it is just one easy problem.`}</p>
+      <p>${NIGHT[n.reason]} ${n.solved ? `You cracked ${n.solved} tonight.` : mark === true ? 'You solved one from your roadmap, so today counts.' : `Nothing solved today. ${mark === 'frozen' ? 'A streak freeze covered it. ' : ''}Do not miss tomorrow, even if it is just one easy problem.`}</p>
       ${list}<p>Energy tomorrow: ${n.energy}${n.early ? `, with ${n.early} from going to bed early` : ''}.</p>${go}`;
   }
 
@@ -152,7 +188,7 @@
     return `<h2>${head}</h2><p>${text}</p>
       <div class="stats"><div><b>${g.best}</b>day best streak</div><div><b>${g.solved}</b>patterns spotted</div><div><b>${g.realSolved}</b>solved on LeetCode</div><div><b>${g.score}</b>XP</div></div>
       <button class="go" data-do="home">Back to your roadmap</button>
-      <p><button data-do="coach">Plan your real practice with the coach</button></p>
+      <p><button data-do="coach">Plan your real practice with Bit</button></p>
       ${missed.length ? `<h3>Patterns to revise for real</h3><ul>${missed.map((p) => `<li><strong>${p.title}: ${p.answer}.</strong> ${p.why}</li>`).join('')}</ul>` : ''}`;
   }
 
@@ -163,7 +199,7 @@
 
   // Every question has the same four steps, so it is always clear what comes next.
   const STEP_NAMES = ['Spot the pattern', 'Make a plan', 'Solve it on LeetCode', 'Come back'];
-  const stepper = (now) => `<ol class="steps">${STEP_NAMES.map((name, i) => `<li class="${i < now ? 'past' : i === now ? 'now' : ''}"><b>${i + 1}</b>${name}</li>`).join('')}</ol>`;
+  const stepper = (now, names = STEP_NAMES) => `<ol class="steps">${names.map((name, i) => `<li class="${i < now ? 'past' : i === now ? 'now' : ''}"><b>${i + 1}</b>${name}</li>`).join('')}</ol>`;
   const link = (p, cls = '') => `<a class="lc ${cls}" href="${p.url}" target="_blank" rel="noopener">Open on LeetCode</a>`;
 
   function spotted(g) {
@@ -183,6 +219,22 @@
     const q = QUESTIONS[p.id];
     return `<p class="ask">${q.ask}</p><div class="show">${Pictures.draw(q.pic)}<div>
       ${q.ex.map(([input, output, why], i) => `<div class="example"><b>Example ${i + 1}</b><p><span>Input</span><code>${input}</code></p><p><span>Output</span><code>${output}</code></p>${why ? `<p><span>Why</span>${why}</p>` : ''}</div>`).join('')}</div></div>`;
+  }
+
+  // One question opened from the roadmap: read it, solve it on LeetCode, come back.
+  function page(id) {
+    const p = PROBLEMS.find((x) => x.id === id);
+    const done = Profile.solved.includes(id);
+    const topic = Coach.stats().topics.find((t) => t.name === p.answer);
+    const next = done && Home.nextAfter(p, Profile.solved);
+    return `<button data-do="shut">Back to your roadmap</button><article class="sheet">
+      ${stepper(done ? 3 : 1, ['Read the question', 'Solve it on LeetCode', 'Come back'])}${tag(p)}<h2>${p.title}</h2>
+      ${question(p)}
+      <details><summary>Show me a plan</summary><p><strong>${p.answer}.</strong> ${p.why}</p><ol class="plan">${Plan.STEPS[p.answer].map((x) => `<li>${x}</li>`).join('')}</ol></details>
+      ${done ? `<p class="cleared">Solved for real. ${p.answer} is now ${topic.done} of ${topic.goal} on your roadmap.</p>
+        <div class="row">${next ? `<button class="go" data-do="node" data-i="${next.id}">Next question</button>` : ''}${link(p)}</div>`
+        : `<div class="row">${link(p, 'big')}${byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : ''}</div>
+        <p>LeetCode opens in a new tab. Solve it there, then come back here to tick it off.</p>${leetcode({ real: [{ ...p, done }] })}`}</article>`;
   }
 
   function desk(g) {
@@ -222,27 +274,40 @@
   const time = (g) => { const s = Math.ceil(g.time); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const stopped = (g) => !!g.desk && ['why', 'spotted'].includes(g.desk.state);
 
+  // The bar at the top. On the home screen it shows the saved run, or a fresh start.
+  const WEEK_CLASS = { true: 'kept', false: 'missed', frozen: 'frozen', before: 'before' };
+  function hud(g) {
+    const run = g ? null : currentRun();
+    const shown = g || (run && run.game.phase !== 'end' ? run.game : null);
+    const week = g ? DAYS.map((d, i) => ({ name: d.name, now: i === g.day, mark: g.marks[i] })) : weekOf(run);
+    const day = week.find((d) => d.now);
+    const lit = shown ? shown.streak + (shown.outside && shown.phase !== 'night' ? 1 : 0) : run && run.game.ending === 'won' ? run.game.streak : 0;
+    set('dayName', day.name);
+    set('clock', !g ? (day.mark === true ? 'Done for today' : 'Today') : g.phase === 'play' ? (stopped(g) ? 'Clock stopped' : `${time(g)} left`) : g.phase === 'brief' ? 'Evening' : 'Night');
+    set('streak', `${Sprites.img(lit ? 'flame' : 'flameOff', 34, 'Streak')}${lit}`);
+    set('week', week.map((d) => `<li class="${WEEK_CLASS[d.mark] || ''} ${d.now ? 'now' : ''}" title="${d.name}">${d.name[0]}</li>`).join(''));
+    const energy = shown ? Math.max(0, Math.ceil(shown.energy)) : 100;
+    const backlog = shown ? shown.backlog : DAYS[0].add;
+    $('energy').value = energy;
+    set('energyNum', String(energy));
+    $('backlog').max = BACKLOG_LIMIT;
+    $('backlog').value = backlog;
+    set('backlogNum', String(backlog));
+  }
+
   function render() {
     const g = game;
     const playing = !!g && g.phase === 'play';
-    $('hud').hidden = !g;
     $('play').hidden = !playing;
     root.classList.toggle('title', !g);
+    $('bit').hidden = playing || $('coach').open;
     root.classList.toggle('busy', !!(g && g.desk));
     $('pause').hidden = !playing;
     $('panel').classList.toggle('over', paused);
     // Do not redraw the panel under someone typing their username.
     if (document.activeElement?.id !== 'lcUser') set('panel', paused ? '<h2>Paused</h2><p>The streak will wait.</p><button class="go" data-do="pause">Keep going</button>'
-      : !g ? home() : { brief, night, end }[g.phase]?.(g) ?? '');
-    if (!g) return;
-    set('dayName', g.today.name);
-    set('clock', playing ? (stopped(g) ? 'Clock stopped' : `${time(g)} left`) : g.phase === 'brief' ? 'Evening' : 'Night');
-    set('week', DAYS.map((d, i) => `<li class="${g.marks[i] === true ? 'kept' : g.marks[i] === false ? 'missed' : g.marks[i] === 'frozen' ? 'frozen' : g.marks[i] === 'before' ? 'before' : ''} ${i === g.day ? 'now' : ''}" title="${d.name}">${d.name[0]}</li>`).join(''));
-    $('energy').value = Math.max(0, g.energy);
-    set('energyNum', String(Math.max(0, Math.ceil(g.energy))));
-    $('backlog').max = BACKLOG_LIMIT;
-    $('backlog').value = g.backlog;
-    set('backlogNum', String(g.backlog));
+      : !g ? (openId ? page(openId) : home()) : { brief, night, end }[g.phase]?.(g) ?? '');
+    hud(g);
     if (!playing) return;
     set('queue', queue(g));
     set('desk', desk(g));
@@ -263,8 +328,9 @@
 
   const ACTIONS = {
     new: () => { daily = false; game = newWeek(0, 1); toast = ''; },
-    home: () => { game = null; },
-    node: (i) => Home.toggle(i),
+    home: () => { game = null; openId = null; },
+    node: (i) => { if (Home.isLocked(i, Profile.solved)) Home.toggle(i); else openId = i; },
+    shut: () => { openId = null; },
     jump: (i) => $(i).scrollIntoView({ behavior: 'smooth' }),
     proceed: () => game.proceed(),
     daily: () => {
@@ -288,7 +354,7 @@
     back: () => game.putBack(),
     got: () => game.gotIt(),
     sleep: () => game.sleepNow(),
-    real: (i) => markSolved(i),
+    real: (i) => (game ? markSolved(i) : solveFromRoadmap(i)),
     check: () => { checkLeetCode(); },
     unlink: () => LeetCode.setUser(''),
     tool: (i) => game.useTool(i),
@@ -300,8 +366,11 @@
   };
   const newWeek = (streak, freezes, firstDay = 0) => new Game(PROBLEMS, { firstDay, topics: Plan.TOPICS.map((t) => t.name), solved: Profile.solved, streak, freezes });
 
+  let scrolled = 0; // where the roadmap was when a question was opened
   function act(name, i) {
     const from = game;
+    const was = openId;
+    if (!openId) scrolled = scrollY;
     const xp = game ? game.score : 0;
     Sound.unlock();
     ACTIONS[name](i);
@@ -309,7 +378,8 @@
     after();
     saveDaily();
     render();
-    if (['new', 'daily', 'home', 'day', 'next'].includes(name)) scrollTo(0, 0);
+    if (['new', 'daily', 'home', 'day', 'next'].includes(name) || (openId && openId !== was)) scrollTo(0, 0);
+    if (name === 'shut') scrollTo(0, scrolled);
   }
 
   function after() {
@@ -347,7 +417,7 @@
     if ($('coach').open || e.target.id === 'lcUser') return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
-    if (k === 'escape') return act('pause');
+    if (k === 'escape') return act(!game && openId ? 'shut' : 'pause');
     if (!game || game.phase !== 'play' || paused) return;
     const d = game.desk;
     if (k >= '1' && k <= '9') act(d ? 'answer' : 'pick', Number(k) - 1);

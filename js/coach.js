@@ -1,4 +1,4 @@
-// The coach pop-up: chat on one side, roadmap on the other.
+// Bit the cat as a chatbot: a chat window in the corner, with the roadmap one press away.
 const Coach = (() => {
   const $ = (id) => document.getElementById(id);
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -95,14 +95,15 @@ const Coach = (() => {
     progress.weak = Plan.clean({ weak: read('jop-weak') }).weak;
     road();
     if (!messages.length && !$('log').children.length) say(`Hi, it's Bit. ${Plan.reply('what should I study today', progress)}\nStuck on a problem? Describe it and I'll give you a hint, never the solution.`, 'bit');
-    if (!$('coach').open) $('coach').showModal();
+    if (!$('coach').open) { $('coach').show(); $('bit').hidden = true; }
     if (matchMedia('(hover: hover)').matches) $('msg').focus();
   }
   $('shut').addEventListener('click', () => $('coach').close());
-  $('coach').addEventListener('click', (e) => { if (e.target === $('coach')) $('coach').close(); });
+  $('coach').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); $('coach').close(); } });
+  $('coach').addEventListener('close', () => { $('bit').hidden = false; });
   $('tab').addEventListener('click', () => { $('tab').textContent = $('coach').classList.toggle('map') ? 'Chat' : 'Roadmap'; });
 
-  $('face').src = Sprites.url('cat');
+  for (const id of ['face', 'bitFace', 'coachFace']) $(id).src = Sprites.url('cat');
   road();
   return { open, stats: () => { sync(); return Plan.stats(progress); } };
 })();

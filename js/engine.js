@@ -84,6 +84,7 @@
       this.energy = clamp(this.energy - (d.tired || 0), 20, 100);
       this.time = d.len;
       this.solvedToday = 0;
+      this.outside = false; // solved one from the roadmap today, without a lesson
       this.warm = 0;
       this.tools = { chai: 1, hint: 2 };
       this.phase = 'brief';
@@ -107,7 +108,7 @@
       return g;
     }
 
-    startDay() { if (this.phase === 'brief') this.phase = 'play'; }
+    startDay() { if (this.phase === 'brief') { this.phase = 'play'; this.checkCleared(); } }
 
     pick(index) {
       if (this.phase !== 'play' || this.desk || !this.queue[index]) return;
@@ -217,7 +218,7 @@
     endDay(reason) {
       if (this.desk && this.desk.state !== 'spotted') this.queue.push(this.desk.p);
       this.desk = null;
-      const kept = this.solvedToday > 0;
+      const kept = this.solvedToday > 0 || this.outside;
       this.marks.push(kept ? null : false);
       const before = Math.max(0, this.energy);
       const early = reason === 'sleep' || reason === 'cleared' ? Math.min(25, this.time / 8) : 0;
@@ -225,7 +226,7 @@
       this.night = { reason, kept, solved: this.solvedToday, early: Math.round(early), energy: Math.round(this.energy) };
       this.phase = 'night';
       if (!kept) this.missDay();
-      else if (this.real.some((p) => p.done)) this.keepDay();
+      else if (this.outside || this.real.some((p) => p.done)) this.keepDay();
     }
 
     missDay() {
@@ -253,6 +254,23 @@
       this.score += LEVELS[p.level].points * 2;
       if (this.phase === 'night' && this.marks.at(-1) === null) this.keepDay();
       else this.emit('solved');
+      return p;
+    }
+
+    // Solved on LeetCode straight from the roadmap. It counts for today, with or without a lesson.
+    solvedOutside(p) {
+      if (this.real.some((x) => x.id === p.id && !x.done)) return this.solvedForReal(p.id);
+      if (this.phase === 'end') return null;
+      const others = (x) => x.id !== p.id;
+      this.queue = this.queue.filter(others);
+      this.later = this.later.filter(others);
+      this.pool = this.pool.map((list) => list.filter(others));
+      this.realSolved++;
+      this.score += LEVELS[p.level].points * 2;
+      if (this.phase !== 'night') { this.outside = true; this.emit('solved'); return p; }
+      const mark = this.marks.at(-1);
+      if (mark === 'frozen') this.freezes++;
+      if (mark !== true) this.keepDay();
       return p;
     }
 

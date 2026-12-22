@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LeetLevel</title>
-<meta name="claude:search" content="A daily learning game for coding practice. The player follows a path of topics, spots the right pattern in short lessons, then solves the same problems on LeetCode to keep a streak alive. A pixel cat cheers them on. A pop-up study coach shows a real practice roadmap and gives hints. Pixel-art bedroom scene in plum, mint and yellow. A resource-management quiz game.">
+<meta name="claude:search" content="A daily learning game for coding practice. The player follows a path of topics, spots the right pattern in short lessons, then solves the same problems on LeetCode to keep a streak alive. A pixel cat cheers them on. The cat is also a chatbot that shows a real practice roadmap and gives hints. Pixel-art bedroom scene in plum, mint and yellow. A resource-management quiz game.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="coach.css">
 </head>
 <body>
 <main id="game">
-  <header id="hud" hidden>
+  <header id="hud">
     <div class="when"><strong id="dayName"></strong><span id="clock"></span></div>
+    <div id="streak"></div>
     <ol id="week" aria-label="Streak this week"></ol>
     <div class="meter"><label for="energy">Energy</label><meter id="energy" min="0" max="100" low="30"></meter><b id="energyNum"></b></div>
     <div class="meter"><label for="backlog">Backlog</label><meter id="backlog" min="0"></meter><b id="backlogNum"></b></div>
-    <div class="sys"><button id="coachBtn" type="button">Study coach</button><button id="mute" type="button">Sound on</button><button id="pause" type="button">Pause</button></div>
+    <div class="sys"><button id="coachBtn" type="button"><img id="coachFace" class="px" width="28" height="28" alt="">Ask Bit</button><button id="mute" type="button">Sound on</button><button id="pause" type="button">Pause</button></div>
   </header>
   <canvas id="scene" width="320" height="110" aria-hidden="true"></canvas>
   <section id="play" hidden>
@@ -25,10 +26,11 @@
   </section>
   <section id="panel"></section>
 </main>
-<dialog id="coach" aria-label="Study coach">
+<button id="bit" type="button" data-do="coach" aria-label="Chat with Bit"><img id="bitFace" class="px" width="64" height="64" alt=""><span>Chat with me</span></button>
+<dialog id="coach" aria-label="Chat with Bit, your study coach">
   <header>
     <img id="face" class="px" alt="">
-    <div><h2>Study coach</h2><p id="sum"></p></div>
+    <div><h2>Bit</h2><p id="sum"></p></div>
     <button id="tab" type="button">Roadmap</button>
     <button id="shut" type="button">Close</button>
   </header>
