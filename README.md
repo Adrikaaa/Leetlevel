@@ -27,7 +27,7 @@ A problem sheet tells you what to solve. It doesn't get you to open it on a tire
 | Starting is the hardest part | Asks for one question. An easy one first makes the next two cost half the energy |
 | A missed day turns into a missed week | A streak freeze covers one missed day, so you can come back |
 | You solve a question once and forget it | Brings it back after 2, 7 and 21 days, to write again from memory |
-| Your old solution is one click away on LeetCode | You redo it here, on a blank page with no LeetCode link |
+| Your old solution is one click away on LeetCode | You redo it here, on a blank page with no LeetCode link, and AI checks it |
 | You know the topic, but not when to use it | Lessons train you to spot the pattern before you write any code |
 | You get stuck and open the solution | Bit the cat gives you a hint, then a deeper one, and never the answer |
 | Points in a game don't teach you anything | A question only counts once you've solved it on LeetCode |
@@ -38,7 +38,7 @@ A problem sheet tells you what to solve. It doesn't get you to open it on a tire
 2. **Press a question.** Read a short summary and an example.
 3. **Solve it on LeetCode.** One button opens the real problem.
 4. **Come back.** LeetLevel checks your public LeetCode profile, or you press **I solved it**. The question is ticked off and your streak is safe.
-5. **Redo an old one.** When a question marked **Revise** is on the list, write it again from memory.
+5. **Redo an old one.** When a question marked **Revise** is on the list, write it again from memory, and Bit checks your code.
 
 One new question is enough. The rest is there if you want more.
 
@@ -70,14 +70,15 @@ Enter your LeetCode username once. When you come back from LeetCode, the game lo
 
 Solving a question once isn't the same as knowing it. A solved question comes back **2 days later, then after 7 more days, then after 21 more**, mixed in with the new questions.
 
-You redo it inside LeetLevel, on a blank page with no LeetCode link, because your old solution is waiting for you there. When you're done, the page shows the pattern and a checklist, and you follow your code through the example.
+You redo it inside LeetLevel, on a blank page with no LeetCode link, because your old solution is waiting for you there. **Then AI reads your code.** Press **Check my code**, and Bit says if the solution looks right, in any programming language.
 
-- Got it right? It comes back later, and after the third time it counts as learned.
-- Not yet? It comes back tomorrow.
+- **Right?** It comes back later, and after the third time it counts as learned.
+- **Not yet?** Bit names an input where your code fails and asks a question that points towards the fix, never the corrected code. Fix it and check again, or see it again tomorrow.
+- **Forgot it completely?** Open the plan for three steps to get going.
 
-At most two come back on any day, so revision never buries you. The page doesn't run your code. You check it yourself.
+At most two come back on any day, so revision never buries you. AI can be wrong, so you always have the last word. Without an API key, the page gives you a checklist to check the code yourself.
 
-![Redoing a solved question on a blank page](docs/revise.png)
+![Bit finds the input where a rewritten solution fails](docs/revise.png)
 
 ### A daily lesson
 
@@ -133,7 +134,7 @@ Open `index.html` in a browser. There's no build step. Opened this way, you pres
 
 **To check LeetCode automatically**, import the repo on [Vercel](https://vercel.com/new) and keep the default settings. LeetCode has no official API for this, so if the check fails, the **I solved it** button comes back.
 
-**To give Bit AI replies**, set `ANTHROPIC_API_KEY` in the Vercel project's environment variables. Never commit the key, and set a spend limit on it, because anyone with the link can use the chat.
+**To turn on AI**, for Bit's replies and the code check, set `ANTHROPIC_API_KEY` in the Vercel project's environment variables. Never commit the key, and set a spend limit on it, because anyone with the link can use it.
 
 **To record a demo**, add `#week` to the address and reload. Seven days play in a row, solved questions come back for revision at once, and nothing is saved.
 
@@ -146,7 +147,7 @@ npm test
 
 ## How it's built
 
-Plain HTML, CSS and JavaScript, plus two serverless functions. The art is drawn in code and the sounds are synthesised.
+Plain HTML, CSS and JavaScript, plus three serverless functions. The art is drawn in code and the sounds are synthesised.
 
 | File | What it does |
 | --- | --- |
@@ -161,7 +162,8 @@ Plain HTML, CSS and JavaScript, plus two serverless functions. The art is drawn 
 | `js/home.js`, `js/ui.js` | Home screen, topic pages and every other screen |
 | `js/scene.js`, `js/sprites.js`, `js/sound.js` | The bedroom, Bit and the sounds |
 | `js/leetcode.js`, `api/leetcode.mjs` | LeetCode profile check |
-| `api/coach.mjs` | AI replies from Claude |
+| `api/coach.mjs` | Bit's AI replies, from Claude |
+| `api/check.mjs` | The AI check of rewritten solutions, from Claude |
 
 ## Credits
 

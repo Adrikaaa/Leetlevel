@@ -2,10 +2,10 @@
 // The API key stays on the server, in the ANTHROPIC_API_KEY environment variable.
 import Anthropic from '@anthropic-ai/sdk';
 import Plan from '../js/plan.js';
+import { json, tooMany } from './_guard.mjs';
 
 const MAX_TURNS = 12;
 const MAX_CHARS = 1500;
-const PER_MINUTE = 10;
 
 const SYSTEM = `You are the study coach inside LeetLevel, a small game about keeping up daily DSA (data structures and algorithms) practice. You talk to a student who wants to practise every day and struggles to keep it up.
 
@@ -39,22 +39,9 @@ function readMessages(input) {
   return ok ? list.map(({ role, content }) => ({ role, content })) : null;
 }
 
-// A light brake on repeated calls. It is per server instance, so also set a spend limit on the key.
-const recent = new Map();
-function tooMany(ip) {
-  const now = Date.now();
-  const times = (recent.get(ip) || []).filter((t) => now - t < 60_000);
-  times.push(now);
-  if (recent.size > 5000) recent.clear();
-  recent.set(ip, times);
-  return times.length > PER_MINUTE;
-}
-
-const json = (status, body) => Response.json(body, { status });
-
 export async function POST(request) {
   if (!process.env.ANTHROPIC_API_KEY) return json(503, { error: 'The AI coach is not set up.' });
-  if (tooMany(request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown')) return json(429, { error: 'Too many messages. Wait a minute.' });
+  if (tooMany(request)) return json(429, { error: 'Too many messages. Wait a minute.' });
 
   let body;
   try { body = await request.json(); } catch { return json(400, { error: 'Expected JSON.' }); }

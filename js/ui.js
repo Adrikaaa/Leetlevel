@@ -12,7 +12,7 @@
   let toast = '';
   let openTopic = null; // the topic page that is open, if any
   let openId = null; // the question opened from the roadmap
-  let redo = null; // the question being redone from memory: { id, code, step: write, check or done, wait }
+  let redo = null; // the question being redone from memory: { id, code, step: write, checking, check or done, verdict, wait }
   let clock = 0;
   let prev = 0;
   let drawn = 0;
@@ -236,21 +236,54 @@
 
   // A solved question, written again from memory. There is no LeetCode link here, because the old solution is on LeetCode.
   const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  function redoPage({ id, code, step, wait }) {
+  function redoPage({ id, code, step, wait, verdict }) {
     const p = PROBLEMS.find((x) => x.id === id);
     const names = ['Write it from memory', 'Check it', 'Done'];
-    const head = `<article class="sheet">${stepper(['write', 'check', 'done'].indexOf(step), names)}<em class="tag revise">Revise</em> ${tag(p)}<h2>${p.title}</h2>`;
+    const head = `<article class="sheet">${stepper(step === 'write' ? 0 : step === 'done' ? 2 : 1, names)}<em class="tag revise">Revise</em> ${tag(p)}<h2>${p.title}</h2>`;
     if (step === 'done') {
-      return `${head}<p class="cleared">${wait === null ? 'You have learned this one. It will not come back.' : `Saved. It comes back in ${plural(wait, 'day')}.`}</p>
+      return `${head}<p class="cleared">${wait === null ? 'You have learned this one. It will not come back.' : `Saved. It comes back ${wait === 1 ? 'tomorrow' : `in ${wait} days`}.`}</p>
         <div class="row"><button class="go" data-do="home">Home</button></div></article>`;
     }
+    const yes = (label, kind = 'go') => `<button class="${kind}" data-do="redoEnd" data-i="yes">${label}</button>`;
+    const no = '<button data-do="redoEnd" data-i="no">Ask me again tomorrow</button>';
+    const fix = (kind) => `<button class="${kind}" data-do="redoWrite">Fix my code</button>`;
+    const says = (text) => `<div class="says">${Sprites.img(verdict && !verdict.correct ? 'catSad' : 'cat', 64)}<p aria-live="polite">${text}</p></div>`;
+    const below = {
+      write: () => `<div class="row"><button class="go" data-do="redoCheck">Check my code</button></div>
+        <details><summary>I forgot. Show me a plan</summary><p><strong>${p.answer}.</strong> ${p.why}</p>${plan(p)}</details>`,
+      checking: () => says('Reading your code. This can take up to a minute.'),
+      check: () => (verdict
+        ? `${says(`<strong>${verdict.correct ? 'This looks right.' : 'Not quite yet.'}</strong> ${escape(verdict.feedback)}`)}
+          <div class="row">${verdict.correct ? `${yes('Finish')}${fix('')}` : `${fix('go')}${no}${yes('I think it is right', 'plain')}`}</div>`
+        : `<h3>Check it yourself</h3><p>Bit can't read your code right now, so follow it line by line with the example. Do you get the output shown above?</p>
+          <p><strong>${p.answer}.</strong> ${p.why}</p>${plan(p)}<div class="row">${yes('Yes, I got it right')}${fix('')}${no}</div>`),
+    }[step]();
     return `${head}${question(p)}
       <label class="codeLabel" for="code">Your solution, in any language</label>
-      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Start from a blank page. No peeking." ${step === 'check' ? 'readonly' : ''}>${escape(code)}</textarea>
-      ${step === 'write' ? '<div class="row"><button class="go" data-do="redoCheck">I am done, check it</button></div>'
-        : `<h3>Now check it yourself</h3><p><strong>${p.answer}.</strong> ${p.why}</p>${plan(p)}
-        <p>Follow your code line by line with the example. Do you get the output shown above?</p>
-        <div class="row"><button class="go" data-do="redoEnd" data-i="yes">Yes, I got it right</button><button data-do="redoEnd" data-i="no">Not yet, ask me again tomorrow</button></div>`}</article>`;
+      <textarea id="code" maxlength="6000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Start from a blank page. No peeking." ${step === 'write' ? '' : 'readonly'}>${escape(code)}</textarea>
+      ${below}</article>`;
+  }
+  // Bit reads the code when the server has an AI key. Otherwise the page asks the player to check it.
+  async function checkRedo() {
+    const code = $('code').value;
+    if (!code.trim()) { $('code').focus(); return; }
+    const mine = redo = { ...redo, code, step: 'checking', verdict: null };
+    let verdict = null;
+    if (location.protocol.startsWith('http')) {
+      render();
+      try {
+        const res = await fetch('/api/check', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: redo.id, code }),
+          signal: AbortSignal.timeout(58000),
+        });
+        if (res.ok) verdict = await res.json();
+      } catch { /* the player checks it instead */ }
+    }
+    if (redo !== mine) return;
+    redo = { ...redo, step: 'check', verdict };
+    render();
   }
 
   function desk(g) {
@@ -349,7 +382,8 @@
     home: () => { game = null; openId = null; openTopic = null; redo = null; paused = false; },
     node: (i) => { openId = i; },
     redo: (i) => { redo = { id: i, code: '', step: 'write' }; },
-    redoCheck: () => { redo = { ...redo, code: $('code').value, step: 'check' }; },
+    redoWrite: () => { redo = { ...redo, step: 'write', verdict: null }; },
+    redoCheck: () => { checkRedo(); },
     redoEnd: (i) => {
       const wait = Profile.redone(redo.id, i === 'yes');
       if (i === 'yes') Profile.addXp(10);

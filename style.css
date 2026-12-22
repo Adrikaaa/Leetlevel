@@ -190,6 +190,9 @@ summary { cursor: pointer; min-height: 32px; font-weight: 700; }
 .crumb { background: none; box-shadow: none; color: var(--sun); text-decoration: underline; padding-inline: 0; }
 .crumb:hover:not(:disabled) { background: none; color: var(--mint); }
 .today .redo { background: var(--red); }
+.says { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 12px 16px; background: #f3e4f8; border-left: 6px solid var(--mint); }
+.says img { flex: none; }
+#panel .says p { margin: 0; }
 .codeLabel { display: block; font-size: 20px; font-weight: 700; margin: 18px 0 8px; }
 #code { display: block; width: 100%; min-height: 300px; resize: vertical; padding: 14px; background: var(--deep); color: var(--paper); border: 0; border-radius: 4px; font: 16px/1.5 ui-monospace, Consolas, Menlo, monospace; tab-size: 4; }
 #code:focus-visible { outline: 4px solid var(--sun); }
