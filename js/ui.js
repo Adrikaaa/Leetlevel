@@ -22,14 +22,14 @@
   const today = () => Daily.dayNumber(new Date());
   function loadDaily() {
     try {
-      const data = JSON.parse(localStorage.getItem('jop-daily'));
+      const data = JSON.parse(localStorage.getItem('leet-daily'));
       return data ? { calendar: data.calendar, game: Game.load(PROBLEMS, data.game) } : null;
     } catch { return null; }
   }
   function saveDaily() {
     // In the middle of a lesson, only the stop after a spotted problem is safe to come back to.
     if (!daily || !game || (game.phase === 'play' && game.desk?.state !== 'spotted')) return;
-    try { localStorage.setItem('jop-daily', JSON.stringify({ calendar, game: game.save() })); } catch { /* the run lasts until the tab closes */ }
+    try { localStorage.setItem('leet-daily', JSON.stringify({ calendar, game: game.save() })); } catch { /* the run lasts until the tab closes */ }
   }
   const locked = () => daily && game.phase === 'night' && today() <= calendar;
   // In a daily run the names follow the real calendar.

@@ -151,7 +151,19 @@ summary { cursor: pointer; min-height: 32px; font-weight: 700; }
 .node-card a { color: #6b2f6b; display: inline-block; padding: 8px 0; }
 .result { display: flex; align-items: center; gap: 18px; }
 .safe img { animation: pop .3s steps(4); }
-@media (max-width: 760px) { .home { grid-template-columns: minmax(0, 1fr); } .home aside { position: static; } .mascot img { width: 84px; height: 84px; } .node { transform: translateX(calc(var(--x) * 34px)); } }
+/* Narrow windows keep the roadmap next to the cat. Only phones stack them. */
+@media (max-width: 900px) {
+  .home { grid-template-columns: 240px minmax(0, 1fr); gap: 20px 24px; }
+  .mascot img { width: 72px; height: 72px; }
+  #panel .home h1 { font-size: 42px; }
+  #panel .home aside .go { font-size: 19px; }
+  #panel .home .chips { gap: 6px; }
+  #panel .home .chips li { font-size: 12px; gap: 5px; }
+  #panel .home .chips b { font-size: 17px; }
+  .home .chips img { width: 22px; height: 22px; }
+}
+@media (max-width: 560px) { .home { grid-template-columns: minmax(0, 1fr); } .home aside { position: static; } .mascot img { width: 84px; height: 84px; } }
+@media (max-width: 760px) { .node { transform: translateX(calc(var(--x) * 34px)); } }
 .total { height: 20px; background: var(--deep); }
 .total i { display: block; height: 100%; background: var(--mint); }
 .steps { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; font-weight: 700; color: #7b5c82; }
@@ -179,7 +191,8 @@ summary { cursor: pointer; min-height: 32px; font-weight: 700; }
 .stop.now { outline: 4px solid var(--paper); }
 .stop:hover { color: var(--ink); }
 .unit { scroll-margin-top: 16px; }
-@media (max-width: 760px) { .title #scene { height: 96px; } #panel .map ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stop { padding: 8px; gap: 8px; } }
+@media (max-width: 760px) { .title #scene { height: 96px; } .stop { padding: 8px; gap: 8px; } }
+@media (max-width: 900px) { #panel .map ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .node.next, .safe img { animation: none; } }
 /* The pixel font's 2, 5 and 8 look alike when small, so numbers use the text font. */
 .meter b, .stop b, .unit header b, #panel .chips b, .stats b { font-family: Atkinson, sans-serif; }
