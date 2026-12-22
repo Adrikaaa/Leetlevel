@@ -23,17 +23,17 @@ const Profile = (() => {
     addXp(n) { if (n > 0) { data.xp += n; save(); } },
     // For problems solved outside a lesson: ticks off the next ones in that topic.
     solveNext(topic, count) {
-      const next = PROBLEMS.filter((p) => p.answer === topic && !data.solved.includes(p.id)).slice(0, count);
+      const next = PROBLEMS.filter((p) => p.topic === topic && !data.solved.includes(p.id)).slice(0, count);
       data.solved.push(...next.map((p) => p.id));
       save();
       return next.length;
     },
     undoLast(topic) {
-      const id = data.solved.findLast((x) => PROBLEMS.some((p) => p.id === x && p.answer === topic));
+      const id = data.solved.findLast((x) => PROBLEMS.some((p) => p.id === x && p.topic === topic));
       data.solved = data.solved.filter((x) => x !== id);
       save();
     },
-    countBy(topic) { return PROBLEMS.filter((p) => p.answer === topic && data.solved.includes(p.id)).length; },
+    countBy(topic) { return PROBLEMS.filter((p) => p.topic === topic && data.solved.includes(p.id)).length; },
     addSolved(id) { if (!data.solved.includes(id)) { data.solved.push(id); save(); } },
   };
 })();

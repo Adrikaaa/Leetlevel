@@ -54,7 +54,7 @@
     ['hard', 'Word ladder', 'Change one letter at a time, using real words only. Find the shortest chain.', 'Breadth-first search', ['Stack', 'Prefix sum', 'Binary search', 'Greedy'], 'Words are nodes, and "shortest chain" is the clue for BFS.', 'word-ladder'],
     ['hard', 'Running median', 'Numbers keep arriving. Report the median after each one.', 'Heap', ['Sliding window', 'Trie', 'Union find', 'Backtracking'], 'One heap for the lower half, one for the upper half.', 'find-median-from-data-stream'],
   ];
-  const PROBLEMS = RAW.map(([level, title, clue, answer, wrong, why, slug]) => ({ id: slug, level, title, clue, answer, wrong, why, url: `https://leetcode.com/problems/${slug}/` }));
+  const PROBLEMS = RAW.map(([level, title, clue, answer, wrong, why, slug]) => ({ id: slug, level, topic: answer, title, clue, answer, wrong, why, url: `https://leetcode.com/problems/${slug}/` }));
   if (typeof module !== 'undefined') module.exports = PROBLEMS;
   else root.PROBLEMS = PROBLEMS;
 })(typeof window !== 'undefined' ? window : globalThis);

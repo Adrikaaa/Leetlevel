@@ -10,6 +10,7 @@
   let calendar = 0; // the real day the daily run is on
   let paused = false;
   let toast = '';
+  let openTopic = null; // the topic page that is open, if any
   let openId = null; // the question opened from the roadmap
   let clock = 0;
   let prev = 0;
@@ -74,7 +75,7 @@
     else if (g && run.tonight) start = { action: 'daily', label: g.marks.at(-1) === null ? 'Solve one for real' : "See today's problems" };
     else if (g) start = { action: 'daily', label: g.phase === 'play' ? 'Continue your lesson' : "Start today's lesson" };
     const week = weekOf(run);
-    return Home.html({ run, profile: Profile, stats: Coach.stats(), demo: QUICK, start, countdown: run && run.tonight ? Daily.untilMidnight(new Date()) : '', week });
+    return Home.html({ run, profile: Profile, stats: Coach.stats(), demo: QUICK, start, week });
   }
 
   function brief(g) {
@@ -205,12 +206,12 @@
   function spotted(g) {
     const { p } = g.desk;
     const done = g.real.find((x) => x.id === p.id)?.done;
-    const topic = Coach.stats().topics.find((t) => t.name === p.answer);
+    const topic = Coach.stats().topics.find((t) => t.name === p.topic);
     return `${stepper(done ? 4 : 2)}${tag(p)}<h2>${p.title}</h2>
       <p><strong>${p.answer}.</strong> ${p.why}</p>
       <details><summary>Read the question again</summary>${question(p)}</details>
       <h3>Your plan</h3><ol class="plan">${Plan.STEPS[p.answer].map((x) => `<li>${x}</li>`).join('')}</ol>
-      ${done ? `<p class="cleared">Solved for real. ${p.answer} is now ${topic.done} of ${topic.goal} on your roadmap.</p>`
+      ${done ? `<p class="cleared">Solved for real. ${p.topic} is now ${topic.done} of ${topic.goal} on your roadmap.</p>`
         : `<div class="row">${link(p, 'big')}${byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : ''}</div><p>The clock is stopped. Take as long as you need, then come back here.</p>${leetcode(g)}`}
       <div class="row"><button class="${done ? 'go' : ''}" data-do="proceed">${done ? 'Continue' : 'Solve it later'}</button></div>`;
   }
@@ -225,13 +226,13 @@
   function page(id) {
     const p = PROBLEMS.find((x) => x.id === id);
     const done = Profile.solved.includes(id);
-    const topic = Coach.stats().topics.find((t) => t.name === p.answer);
+    const topic = Coach.stats().topics.find((t) => t.name === p.topic);
     const next = done && Home.nextAfter(p, Profile.solved);
-    return `<button data-do="shut">Back to your roadmap</button><article class="sheet">
+    return `<article class="sheet">
       ${stepper(done ? 3 : 1, ['Read the question', 'Solve it on LeetCode', 'Come back'])}${tag(p)}<h2>${p.title}</h2>
       ${question(p)}
       <details><summary>Show me a plan</summary><p><strong>${p.answer}.</strong> ${p.why}</p><ol class="plan">${Plan.STEPS[p.answer].map((x) => `<li>${x}</li>`).join('')}</ol></details>
-      ${done ? `<p class="cleared">Solved for real. ${p.answer} is now ${topic.done} of ${topic.goal} on your roadmap.</p>
+      ${done ? `<p class="cleared">Solved for real. ${p.topic} is now ${topic.done} of ${topic.goal} on your roadmap.</p>
         <div class="row">${next ? `<button class="go" data-do="node" data-i="${next.id}">Next question</button>` : ''}${link(p)}</div>`
         : `<div class="row">${link(p, 'big')}${byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : ''}</div>
         <p>LeetCode opens in a new tab. Solve it there, then come back here to tick it off.</p>${leetcode({ real: [{ ...p, done }] })}`}</article>`;
@@ -284,7 +285,8 @@
     const lit = shown ? shown.streak + (shown.outside && shown.phase !== 'night' ? 1 : 0) : run && run.game.ending === 'won' ? run.game.streak : 0;
     set('dayName', day.name);
     set('clock', !g ? (day.mark === true ? 'Done for today' : 'Today') : g.phase === 'play' ? (stopped(g) ? 'Clock stopped' : `${time(g)} left`) : g.phase === 'brief' ? 'Evening' : 'Night');
-    set('streak', `${Sprites.img(lit ? 'flame' : 'flameOff', 34, 'Streak')}${lit}`);
+    $('streak').className = lit ? 'lit' : '';
+    set('streak', `${Sprites.img(lit ? 'flame' : 'flameOff', 52)}<b>${lit}</b><span>day<br>streak</span>`);
     set('week', week.map((d) => `<li class="${WEEK_CLASS[d.mark] || ''} ${d.now ? 'now' : ''}" title="${d.name}">${d.name[0]}</li>`).join(''));
     const energy = shown ? Math.max(0, Math.ceil(shown.energy)) : 100;
     const backlog = shown ? shown.backlog : DAYS[0].add;
@@ -303,10 +305,11 @@
     $('bit').hidden = playing || $('coach').open;
     root.classList.toggle('busy', !!(g && g.desk));
     $('pause').hidden = !playing;
+    $('backBtn').hidden = !g && !openId && !openTopic;
     $('panel').classList.toggle('over', paused);
     // Do not redraw the panel under someone typing their username.
     if (document.activeElement?.id !== 'lcUser') set('panel', paused ? '<h2>Paused</h2><p>The streak will wait.</p><button class="go" data-do="pause">Keep going</button>'
-      : !g ? (openId ? page(openId) : home()) : { brief, night, end }[g.phase]?.(g) ?? '');
+      : !g ? (openId ? page(openId) : openTopic ? Home.topic(openTopic, Profile.solved) : home()) : { brief, night, end }[g.phase]?.(g) ?? '');
     hud(g);
     if (!playing) return;
     set('queue', queue(g));
@@ -328,10 +331,16 @@
 
   const ACTIONS = {
     new: () => { daily = false; game = newWeek(0, 1); toast = ''; },
-    home: () => { game = null; openId = null; },
-    node: (i) => { if (Home.isLocked(i, Profile.solved)) Home.toggle(i); else openId = i; },
-    shut: () => { openId = null; },
-    jump: (i) => $(i).scrollIntoView({ behavior: 'smooth' }),
+    home: () => { game = null; openId = null; openTopic = null; },
+    node: (i) => { openId = i; },
+    topic: (i) => { openTopic = i; openId = null; },
+    // One step back: from a question to its topic, from anything else to the home screen.
+    up: () => {
+      paused = false;
+      if (game) game = null;
+      else if (openId) openId = null;
+      else openTopic = null;
+    },
     proceed: () => game.proceed(),
     daily: () => {
       const run = loadDaily();
@@ -366,11 +375,9 @@
   };
   const newWeek = (streak, freezes, firstDay = 0) => new Game(PROBLEMS, { firstDay, topics: Plan.TOPICS.map((t) => t.name), solved: Profile.solved, streak, freezes });
 
-  let scrolled = 0; // where the roadmap was when a question was opened
   function act(name, i) {
     const from = game;
-    const was = openId;
-    if (!openId) scrolled = scrollY;
+    const was = `${openTopic}/${openId}`;
     const xp = game ? game.score : 0;
     Sound.unlock();
     ACTIONS[name](i);
@@ -378,8 +385,7 @@
     after();
     saveDaily();
     render();
-    if (['new', 'daily', 'home', 'day', 'next'].includes(name) || (openId && openId !== was)) scrollTo(0, 0);
-    if (name === 'shut') scrollTo(0, scrolled);
+    if (['new', 'daily', 'home', 'day', 'next'].includes(name) || `${openTopic}/${openId}` !== was || !game !== !from) scrollTo(0, 0);
   }
 
   function after() {
@@ -417,7 +423,7 @@
     if ($('coach').open || e.target.id === 'lcUser') return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
-    if (k === 'escape') return act(!game && openId ? 'shut' : 'pause');
+    if (k === 'escape') return act(!game && (openId || openTopic) ? 'up' : 'pause');
     if (!game || game.phase !== 'play' || paused) return;
     const d = game.desk;
     if (k >= '1' && k <= '9') act(d ? 'answer' : 'pick', Number(k) - 1);

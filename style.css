@@ -18,7 +18,7 @@ button:disabled { opacity: .45; cursor: default; }
 kbd { font: 700 13px Atkinson, sans-serif; border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; margin-right: 8px; opacity: .7; }
 #game { min-height: 100%; display: flex; flex-direction: column; position: relative; }
 
-#hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px max(16px, calc(50vw - 604px)); background: var(--deep); }
+#hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px clamp(12px, 2.5vw, 40px); background: var(--deep); }
 .when { display: flex; flex-direction: column; min-width: 92px; }
 .when strong { font-size: 22px; }
 #clock { font-variant-numeric: tabular-nums; }
@@ -45,9 +45,9 @@ meter::-moz-meter-bar { background: var(--mint); }
 
 #scene { display: block; width: 100%; height: clamp(150px, 34vh, 330px); object-fit: cover; object-position: 50% 58%; image-rendering: pixelated; }
 .title #scene { height: clamp(130px, 26vh, 240px); }
-.title #panel { max-width: 1080px; }
+.title #panel { max-width: none; padding: 24px clamp(12px, 2.5vw, 40px) 60px; }
 
-#play { position: relative; flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 300px 1fr; grid-template-rows: 1fr auto; gap: 16px; align-items: start; }
+#play { position: relative; flex: 1; width: 100%; padding: 16px clamp(12px, 2.5vw, 40px); display: grid; grid-template-columns: 300px 1fr; grid-template-rows: 1fr auto; gap: 16px; align-items: start; }
 #queue h2 { font-size: 20px; margin-bottom: 10px; }
 .cards { display: grid; gap: 7px; }
 .card { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 10px; }
@@ -127,35 +127,13 @@ meter::-moz-meter-bar { background: var(--mint); }
 .mascot img { flex: none; }
 .mascot p { position: relative; background: var(--paper); color: var(--ink); border: 4px solid var(--deep); padding: 10px 12px; }
 .mascot p::before { content: ''; position: absolute; left: -12px; top: 50%; width: 8px; height: 8px; background: var(--deep); }
-#panel .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
-#panel .chips li { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
-.chips b { display: block; font: 700 22px/1 Pixelify, monospace; color: var(--sun); }
-.goal .total { margin-top: 6px; }
 summary { cursor: pointer; min-height: 32px; font-weight: 700; }
 #panel .path h2 { margin-bottom: 14px; }
-.unit header { display: flex; align-items: center; gap: 12px; background: var(--mint); color: var(--ink); padding: 12px 16px; box-shadow: 0 5px 0 #3fa58d; }
-.unit header div { flex: 1; }
-#panel .unit h3 { margin: 0; font-size: 24px; }
-.unit header b { font: 700 24px/1 Pixelify, monospace; white-space: nowrap; }
-.unit.shut header { background: var(--mid); color: var(--soft); box-shadow: 0 5px 0 var(--deep); }
-#panel .unit ol { list-style: none; margin: 0; padding: 26px 0 30px; display: grid; justify-items: center; gap: 16px; }
-#panel .unit li { margin: 0; max-width: none; width: 100%; display: grid; justify-items: center; gap: 12px; }
-.node { width: 76px; height: 68px; padding: 0; display: grid; place-items: center; border-radius: 0; transform: translateX(calc(var(--x) * 44px)); }
-.node.done { background: var(--sun); box-shadow: 0 8px 0 #c99b1e; }
-.node.next { background: var(--mint); box-shadow: 0 8px 0 #3fa58d, 0 0 0 5px var(--plum), 0 0 0 9px var(--mint); animation: hop 1.2s steps(2) infinite; }
-.node.locked { background: #4a2350; box-shadow: 0 8px 0 var(--deep); }
-.node:hover:not(:disabled) { background: var(--paper); }
-.node:active:not(:disabled) { transform: translateX(calc(var(--x) * 44px)) translateY(4px); }
-@keyframes hop { 50% { margin-top: -5px; margin-bottom: 5px; } }
-.node-name { font-size: 15px; font-weight: 700; transform: translateX(calc(var(--x) * 44px)); }
 .sheet { background: var(--paper); color: var(--ink); border-radius: 6px; padding: 20px; margin: 14px 0 30px; box-shadow: 0 6px 0 rgb(0 0 0 / .35); }
 #panel .sheet h2 { font-size: 30px; margin: 8px 0; }
-.node-card { background: var(--paper); color: var(--ink); border: 4px solid var(--deep); padding: 12px 16px; width: min(340px, 100%); }
-.node-card a { color: #6b2f6b; display: inline-block; padding: 8px 0; }
 .result { display: flex; align-items: center; gap: 18px; }
 .safe img { animation: pop .3s steps(4); }
 @media (max-width: 600px) { .home { grid-template-columns: minmax(0, 1fr); } .home aside { position: static; } .mascot img { width: 84px; height: 84px; } }
-@media (max-width: 760px) { .node { transform: translateX(calc(var(--x) * 34px)); } }
 .total { height: 20px; background: var(--deep); }
 .total i { display: block; height: 100%; background: var(--mint); }
 .steps { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; font-weight: 700; color: #7b5c82; }
@@ -182,7 +160,6 @@ summary { cursor: pointer; min-height: 32px; font-weight: 700; }
 .stop.done { background: var(--sun); color: var(--ink); }
 .stop.now { outline: 4px solid var(--paper); }
 .stop:hover { color: var(--ink); }
-.unit { scroll-margin-top: 16px; }
 @media (max-width: 760px) { .title #scene { height: 96px; } #panel .map ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stop { padding: 8px; gap: 8px; } }
 #week .before { opacity: .35; }
 #clock { font-size: 17px; font-weight: 700; white-space: nowrap; min-width: 100px; }
@@ -203,30 +180,30 @@ summary { cursor: pointer; min-height: 32px; font-weight: 700; }
 #panel .sheet .steps { padding: 0; }
 #panel .sheet .steps li { margin: 0; }
 .sheet .go { margin-top: 0; }
-/* The streak is the first thing you see. */
-.streak { background: #ff7a3d; color: var(--ink); border: 4px solid var(--deep); box-shadow: 0 0 0 4px var(--sun); padding: 14px; margin: 4px; }
-.streak.cold { background: var(--mid); color: var(--paper); box-shadow: 0 0 0 4px #ff7a3d; }
-.streak > div { display: flex; align-items: center; gap: 14px; }
-.streak b { font: 700 76px/.9 Atkinson, sans-serif; }
-.streak strong { font-size: 24px; line-height: 1.1; }
-.streak:not(.cold) img.big { animation: flicker .8s steps(2) infinite; }
+/* The streak lives in the top bar, big enough to be the first thing you see. */
+#streak { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 8px; background: var(--mid); border: 3px solid #ff7a3d; line-height: 1; font-weight: 700; font-size: 15px; }
+#streak b { font-size: 44px; }
+#streak.lit { background: #ff7a3d; border-color: var(--sun); color: var(--ink); }
+#streak.lit img { animation: flicker .8s steps(2) infinite; }
 @keyframes flicker { 50% { transform: scale(1.08) translateY(-3px); } }
-#panel .streak p { font-size: 16px; font-weight: 700; margin: 8px 0 10px; }
-#panel .streak ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-#panel .streak li { margin: 0; display: grid; justify-items: center; gap: 3px; padding: 5px 0; background: var(--deep); color: var(--paper); font-size: 14px; font-weight: 700; }
-.streak li i { width: 24px; height: 24px; }
-.streak li.now { outline: 3px solid var(--paper); }
-#streak { display: flex; align-items: center; gap: 6px; font-size: 26px; font-weight: 700; color: var(--sun); }
-/* Narrow windows keep today's list next to the streak. Only phones stack them. */
+#backBtn { background: var(--sun); }
+/* A topic page: its questions in order, in as many columns as fit. */
+.topic header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+#panel .topic h2 { font-size: 40px; }
+#panel .topic ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 10px 16px; }
+#panel .topic li { margin: 0; max-width: none; display: flex; background: var(--paper); box-shadow: 0 4px 0 rgb(0 0 0 / .35); }
+.topic li button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; background: none; box-shadow: none; padding: 8px 12px; }
+.topic li b { flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: #e2d0e8; }
+.topic li span { flex: 1; min-width: 0; font-size: 17px; }
+.topic li small { display: block; font-weight: 400; font-size: 14px; }
+.topic li a { flex: none; display: grid; place-items: center; padding: 0 12px; background: var(--deep); font-size: 14px; }
+.topic .next { outline: 4px solid var(--sun); }
+.topic .done b { background: var(--mint); }
+/* Narrow windows keep today's list next to the cat. Only phones stack them. */
 @media (min-width: 601px) and (max-width: 940px) {
   .home { grid-template-columns: 236px minmax(0, 1fr); gap: 20px 24px; }
   #panel .home h1 { font-size: 40px; }
   #panel .home aside .go { font-size: 19px; }
-  .streak { padding: 10px; }
-  .streak > div { gap: 8px; }
-  .streak img.big { width: 60px; height: 60px; }
-  .streak b { font-size: 56px; }
-  .streak strong { font-size: 18px; }
   .mascot { gap: 14px; }
   .mascot img { width: 64px; height: 64px; }
   #panel .map ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -251,6 +228,12 @@ button.mascot:hover:not(:disabled) { background: none; }
 @media (max-width: 560px) { #bit { width: 68px; height: 68px; padding: 4px; } #bit img { width: 48px; height: 48px; } #bit span { display: none; } .title #panel { padding-bottom: 110px; } }
 .title #coachBtn { display: none; }
 #coachBtn { display: inline-flex; align-items: center; gap: 8px; }
-@media (prefers-reduced-motion: reduce) { .streak img.big, .node.next, .safe img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #streak.lit img, .safe img { animation: none; } }
 /* The pixel font's 2, 5 and 8 look alike when small, so numbers use the text font. */
-.meter b, .stop b, .unit header b, #panel .chips b, .stats b { font-family: Atkinson, sans-serif; }
+.meter b, .stop b, .stats b { font-family: Atkinson, sans-serif; }
+/* Wide screens put today's list and the roadmap side by side. */
+@media (min-width: 1200px) {
+  .path { display: grid; grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr); gap: 36px; align-items: start; }
+  #panel .path .map h2 { margin-top: 0; }
+  .sheet .show { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -9,9 +9,6 @@ const Sprites = (() => {
     flame: ['......r.....', '......rr....', '.....rrr....', '..r..rorr...', '..rr.roor.r.', '.rrorooorrr.', '.roooyoooor.', '.rooyyyooor.', '.royyyyyoor.', '.royywwyyor.', '..ryywwyyr..', '...rrrrrr...'],
     flameOff: ['......s.....', '......ss....', '.....sss....', '..s..shss...', '..ss.shhs.s.', '.sshshhhsss.', '.shhhhhhhhs.', '.shhhhhhhhs.', '.shhhhhhhhs.', '.shhhhhhhhs.', '..shhhhhhs..', '...ssssss...'],
     freeze: ['.....b......', '..b..b..b...', '...b.b.b....', '....bbb.....', '.b...b...b..', '..bbbwbbb...', '.b...b...b..', '....bbb.....', '...b.b.b....', '..b..b..b...', '.....b......', '............'],
-    lock: ['...ssss...', '..s....s..', '..s....s..', '.ssssssss.', '.ssssssss.', '.sss..sss.', '.sss..sss.', '.ssssssss.', '.ssssssss.', '..........'],
-    check: ['..........', '........k.', '.......kk.', '......kkk.', '.k...kkk..', '.kk.kkk...', '.kkkkk....', '..kkk.....', '...k......', '..........'],
-    star: ['....kk....', '....kk....', '...kkkk...', 'kkkkkkkkkk', '.kkkkkkkk.', '..kkkkkk..', '..kkkkkk..', '.kkkkkkkk.', '.kkk..kkk.', '.k......k.'],
   };
   const urls = {};
   function url(name) {

@@ -39,8 +39,8 @@
       this.real = []; // problems cracked tonight, to be solved on LeetCode
       this.realSolved = 0;
       this.missed = new Map();
-      const names = [...topics, ...new Set(problems.map((p) => p.answer).filter((a) => !topics.includes(a)))];
-      this.pool = names.map((name) => problems.filter((p) => p.answer === name && !solved.includes(p.id)));
+      const names = [...topics, ...new Set(problems.map((p) => p.topic).filter((a) => !topics.includes(a)))];
+      this.pool = names.map((name) => problems.filter((p) => p.topic === name && !solved.includes(p.id)));
       this.review = this.shuffle(problems.filter((p) => solved.includes(p.id)));
       this.openDay();
     }
