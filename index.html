@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LeetLevel</title>
-<meta name="claude:search" content="A browser game about keeping a daily coding practice streak alive for one week. The player picks problems from a growing pile, spots the right pattern, and handles notifications and tiredness. A pop-up study coach shows a real practice roadmap and gives hints. Pixel-art bedroom scene in plum, mint and yellow. A resource-management quiz game.">
+<meta name="claude:search" content="A daily learning game for coding practice. The player follows a path of topics, spots the right pattern in short lessons, then solves the same problems on LeetCode to keep a streak alive. A pixel cat cheers them on. A pop-up study coach shows a real practice roadmap and gives hints. Pixel-art bedroom scene in plum, mint and yellow. A resource-management quiz game.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="coach.css">
 </head>
@@ -22,13 +22,12 @@
     <div id="queue"></div>
     <div id="desk" aria-live="polite"></div>
     <div id="tools"></div>
-    <div id="pings"></div>
   </section>
   <section id="panel"></section>
 </main>
 <dialog id="coach" aria-label="Study coach">
   <header>
-    <canvas id="owl" width="16" height="16" aria-hidden="true"></canvas>
+    <img id="face" class="px" alt="">
     <div><h2>Study coach</h2><p id="sum"></p></div>
     <button id="tab" type="button">Roadmap</button>
     <button id="shut" type="button">Close</button>
@@ -47,7 +46,7 @@
     <div class="total"><i id="totalBar"></i></div>
     <p id="eta"></p>
     <p><label for="pace">Problems a day</label><select id="pace"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></p>
-    <p>Tap + each time you solve a real problem.</p>
+    <p>Solved one outside a lesson? Tap + to tick it off your roadmap.</p>
     <ol id="topics"></ol>
   </section>
 </dialog>
@@ -55,6 +54,9 @@
 <script src="js/engine.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/daily.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/home.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/coach.js"></script>

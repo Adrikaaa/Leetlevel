@@ -2,17 +2,20 @@
 const Coach = (() => {
   const $ = (id) => document.getElementById(id);
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-  const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* works without storage */ } };
+  const write = (key, value) => { if (Profile.DEMO) return; try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* works without storage */ } };
 
-  const saved = read('jop-coach');
+  const saved = Profile.DEMO ? null : read('jop-coach');
   // The game stores the patterns you got wrong under jop-weak.
   const progress = Plan.clean({ ...saved, weak: read('jop-weak') });
+  // The roadmap has one source of truth: the problems marked solved in the profile.
+  const sync = () => { for (const t of Plan.TOPICS) progress.done[t.name] = Profile.countBy(t.name); };
   const messages = [];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const said = [];
   let busy = false;
 
   function road() {
+    sync();
     const s = Plan.stats(progress);
     $('sum').textContent = `${s.done} of ${s.total} problems done, ${s.left} left`;
     $('totalBar').style.width = `${s.percent}%`;
@@ -65,12 +68,11 @@ const Coach = (() => {
     say(text, 'me');
     const logged = Plan.readLog(text, progress);
     if (logged) {
-      progress.done[logged.topic] += logged.count;
-      write('jop-coach', progress);
+      logged.count = Profile.solveNext(logged.topic, logged.count);
       road();
     }
     messages.push({ role: 'user', content: text });
-    const p = say('...', 'owl');
+    const p = say('...', 'bit');
     const answer = (await askServer()) || Plan.reply(text, progress, said, logged);
     said.push(text);
     messages.push({ role: 'assistant', content: answer });
@@ -83,25 +85,16 @@ const Coach = (() => {
   $('topics').addEventListener('click', (e) => {
     const { t, d } = e.target.dataset;
     if (!t) return;
-    progress.done[t] = Math.max(0, progress.done[t] + Number(d));
-    write('jop-coach', progress);
+    if (Number(d) > 0) Profile.solveNext(t, 1); else Profile.undoLast(t);
     road();
     [...document.querySelectorAll('#topics button')].find((b) => b.dataset.t === t && b.dataset.d === d).focus();
   });
   $('pace').addEventListener('change', () => { progress.pace = Number($('pace').value); write('jop-coach', progress); road(); });
 
-  function drawOwl() {
-    const c = $('owl').getContext('2d');
-    const COLORS = { p: '#c7577a', d: '#8a3a5c', w: '#fbf4ff', k: '#230b28', y: '#ffd84d', m: '#6fe0c0' };
-    ['..pp........pp..', '..ppp......ppp..', '..pppppppppppp..', '.pppppppppppppp.', '.pwwwwppppwwwwp.', '.pwwwwwppwwwwwp.', '.pwkkwwyywwkkwp.', '.pwkkwwyywwkkwp.',
-      '.ppwwwpyypwwwpp.', '.dppppppppppppd.'.replace(' ', 'p').slice(0, 16), '.ddpwpwpwpwppdd.', '.ddppwpwpwpppdd.', '.dmmmmmmmmmmmmd.', '..mwwwwmmwwwwm..', '..mmmmmmmmmmmm..', '....yy....yy....']
-      .forEach((row, y) => [...row].forEach((k, x) => { if (COLORS[k]) { c.fillStyle = COLORS[k]; c.fillRect(x, y, 1, 1); } }));
-  }
-
   function open() {
     progress.weak = Plan.clean({ weak: read('jop-weak') }).weak;
     road();
-    if (!messages.length && !$('log').children.length) say(`Hoo's studying tonight? ${Plan.reply('what should I study today', progress)}\nStuck on a problem? Describe it and I'll give you a hint, never the solution.`, 'owl');
+    if (!messages.length && !$('log').children.length) say(`Hi, it's Bit. ${Plan.reply('what should I study today', progress)}\nStuck on a problem? Describe it and I'll give you a hint, never the solution.`, 'bit');
     if (!$('coach').open) $('coach').showModal();
     if (matchMedia('(hover: hover)').matches) $('msg').focus();
   }
@@ -109,12 +102,7 @@ const Coach = (() => {
   $('coach').addEventListener('click', (e) => { if (e.target === $('coach')) $('coach').close(); });
   $('tab').addEventListener('click', () => { $('tab').textContent = $('coach').classList.toggle('map') ? 'Chat' : 'Roadmap'; });
 
-  drawOwl();
+  $('face').src = Sprites.url('cat');
   road();
-  function add(topic) {
-    progress.done[topic]++;
-    write('jop-coach', progress);
-    road();
-  }
-  return { open, add, stats: () => Plan.stats(progress) };
+  return { open, stats: () => { sync(); return Plan.stats(progress); } };
 })();

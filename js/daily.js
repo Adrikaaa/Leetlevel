@@ -6,8 +6,9 @@
   // Calendar days nobody played count as missed. Returns the calendar day the run is now on.
   function catchUp(game, last, today) {
     while (last < today && game.phase !== 'end') {
+      if (game.phase === 'play') game.endDay('midnight');
       if (game.phase === 'brief') game.skipDay();
-      if (game.phase === 'night') { game.nextDay(); last++; }
+      if (game.phase === 'night') { game.nextDay(); if (game.phase !== 'end') last++; }
     }
     game.events.length = 0;
     return last;

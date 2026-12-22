@@ -40,6 +40,7 @@ const Scene = (() => {
       const x = 37 + i * 8;
       r('#dcc3e2', x, 30, 6, 7);
       if (marks[i] === true) { r('#3fa58d', x, 30, 6, 7); r('#fbf4ff', x + 1, 33, 2, 2); r('#fbf4ff', x + 3, 31, 2, 3); }
+      if (marks[i] === 'frozen') { r('#8fd3ff', x, 30, 6, 7); r('#fbf4ff', x + 2, 31, 2, 5); }
       if (marks[i] === false) { r('#ff6b6b', x + 2, 31, 2, 3); r('#ff6b6b', x + 2, 35, 2, 1); }
     }
     // Shelf and plant
@@ -57,9 +58,6 @@ const Scene = (() => {
     r('#ffd84d', 236, 72, 12, 2); r('#ffd84d', 241, 52, 2, 20); r('#ffd84d', 232, 46, 14, 7); r('#fff3c4', 233, 53, 12, 2);
     // Laptop, seen from the side and back
     r('#cbb4d6', 192, 72, 27, 2); r('#efe2f5', 214, 54, 3, 18); r('#6fe0c0', 212, 55, 2, 16);
-    // Phone lights up while something is pinging
-    const buzz = s.pings && Math.floor(t * 12) % 2 ? 1 : 0;
-    r('#230b28', 137 + buzz, 72, 11, 2); if (s.pings) { r('#ffd84d', 138 + buzz, 71, 9, 1); r('#ffd84d', 134, 66, 2, 3); r('#ffd84d', 149, 66, 2, 3); }
     // Chai
     r('#fbf4ff', 223, 67, 8, 7); r('#fbf4ff', 231, 69, 2, 3); r('#b06a3b', 224, 67, 6, 1);
     const w = Math.floor(t * 2) % 2; r('#fbf4ff70', 225 + w, 61, 1, 4); r('#fbf4ff70', 228 - w, 59, 1, 5);
@@ -84,7 +82,7 @@ const Scene = (() => {
     if (s.energy < 30) [[0, 5], [6, 4], [11, 3]].forEach(([k, n], i) => { const zy = y - 6 - k - (Math.floor(t * 2) % 3), zx = x + 21 + k; r('#fbf4ff', zx, zy, n, 1); r('#fbf4ff', zx + n / 2 - .5, zy + 1, 1, n - 2); r('#fbf4ff', zx, zy + n - 1, n, 1); });
   }
 
-  // s: { late 0..1, energy, pings, typing, books: [level], marks: [bool] }
+  // s: { late 0..1, energy, typing, books: [level], marks: [true, 'frozen' or false] }
   function draw(s, t) {
     if (still.matches) t = 1;
     room(s.marks);

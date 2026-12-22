@@ -1,24 +1,42 @@
 // The study roadmap, the progress maths and the built-in coach replies.
 // Used by the coach page and by the server, so both always agree on the numbers.
 (function (root) {
-  // In study order. "goal" is how many real problems to solve before moving on.
+  // In study order. "goal" is how many problems the roadmap has for that topic.
   const TOPICS = [
-    { name: 'Hash map', goal: 10, tip: 'counting things and remembering what you have seen' },
-    { name: 'Two pointers', goal: 8, tip: 'sorted arrays, pairs and palindromes' },
-    { name: 'Sliding window', goal: 8, tip: 'the best stretch of an array or string' },
-    { name: 'Prefix sum', goal: 5, tip: 'range totals and subarray sums' },
-    { name: 'Stack', goal: 8, tip: 'matching pairs and "next greater" questions' },
-    { name: 'Binary search', goal: 8, tip: 'sorted data, and searching for the answer itself' },
-    { name: 'Fast and slow pointers', goal: 5, tip: 'linked list loops and midpoints' },
-    { name: 'Breadth-first search', goal: 10, tip: 'trees level by level and fewest steps' },
-    { name: 'Heap', goal: 6, tip: 'top K and "always the smallest"' },
-    { name: 'Backtracking', goal: 7, tip: 'every subset, order or layout' },
-    { name: 'Greedy', goal: 6, tip: 'intervals and choices you never regret' },
-    { name: 'Dynamic programming', goal: 15, tip: 'answers built from smaller answers' },
-    { name: 'Topological sort', goal: 4, tip: 'things that depend on other things' },
-    { name: 'Union find', goal: 4, tip: 'joining groups' },
-    { name: 'Trie', goal: 4, tip: 'words that share a beginning' },
+    { name: 'Hash map', goal: 3, tip: 'counting things and remembering what you have seen' },
+    { name: 'Two pointers', goal: 3, tip: 'sorted arrays, pairs and palindromes' },
+    { name: 'Sliding window', goal: 3, tip: 'the best stretch of an array or string' },
+    { name: 'Prefix sum', goal: 3, tip: 'range totals and subarray sums' },
+    { name: 'Stack', goal: 4, tip: 'matching pairs and "next greater" questions' },
+    { name: 'Binary search', goal: 3, tip: 'sorted data, and searching for the answer itself' },
+    { name: 'Fast and slow pointers', goal: 3, tip: 'linked list loops and midpoints' },
+    { name: 'Breadth-first search', goal: 3, tip: 'trees level by level and fewest steps' },
+    { name: 'Heap', goal: 3, tip: 'top K and "always the smallest"' },
+    { name: 'Backtracking', goal: 3, tip: 'every subset, order or layout' },
+    { name: 'Greedy', goal: 3, tip: 'intervals and choices you never regret' },
+    { name: 'Dynamic programming', goal: 4, tip: 'answers built from smaller answers' },
+    { name: 'Topological sort', goal: 3, tip: 'things that depend on other things' },
+    { name: 'Union find', goal: 3, tip: 'joining groups' },
+    { name: 'Trie', goal: 3, tip: 'words that share a beginning' },
   ];
+  // How to get from "I know the pattern" to working code, without giving the solution away.
+  const STEPS = {
+    'Hash map': ['Write down what you need to remember about each item.', 'Go through once. Look up first, then store.', 'Try it with repeated values.'],
+    'Two pointers': ['Put one pointer at each end.', 'Decide which comparison tells you which pointer moves.', 'Check when they meet, and with only one or two items.'],
+    'Sliding window': ['Say in one line what makes a window valid.', 'Move the right edge to grow, and the left edge to fix it.', 'Update your best answer at the right moment: while valid, or just after fixing.'],
+    'Prefix sum': ['Build the running total by hand for a small example.', 'Write one stretch as a difference of two totals.', 'Check a stretch that starts at the very first item.'],
+    Stack: ['Decide what waits on the stack, and why.', 'Say what makes the top item leave.', 'Check what should happen to anything still left at the end.'],
+    'Binary search': ['Write the yes or no question that flips once.', 'Pick your low and high limits, then halve.', 'Test with one item, two items and no match.'],
+    'Fast and slow pointers': ['Move one pointer one step and the other two.', 'Decide what it means when they meet, or when the fast one runs out.', 'Test a very short chain.'],
+    'Breadth-first search': ['Put the starting point in a queue and mark it visited.', 'Handle one full level before the next.', 'Mark things visited when they join the queue, not when they leave.'],
+    Heap: ['Decide what the heap keeps, and which item sits on top.', 'After each new item, remove whatever no longer belongs.', 'Check what happens before the heap is full.'],
+    Backtracking: ['Draw the first two levels of choices.', 'Write it as: choose, go deeper, undo.', 'Decide when a branch is finished and when to give up early.'],
+    Greedy: ['Find the one choice that never hurts you later.', 'Go through once, keeping only what that choice needs.', 'Try to break it with a small awkward example.'],
+    'Dynamic programming': ['Say in one sentence what one saved answer means.', 'Write how it comes from smaller answers.', 'Fill in the smallest cases by hand, then build up.'],
+    'Topological sort': ['Count what each item is still waiting for.', 'Start with the ones waiting for nothing.', 'Each time you take one, update the ones that depended on it.'],
+    'Union find': ['Give every item its own group.', 'For each link, find both groups and join them.', 'Decide what it means when both ends are already together.'],
+    Trie: ['Give each node its next letters and an "end of word" mark.', 'Walk one letter at a time, adding nodes when you insert.', 'Check the difference between a whole word and just a beginning.'],
+  };
   const whole = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0));
 
   // Accepts anything (it may come from a browser) and returns only safe, known values.
@@ -27,7 +45,7 @@
     const done = {};
     for (const t of TOPICS) done[t.name] = whole(src.done && src.done[t.name], 999);
     const weak = TOPICS.map((t) => t.name).filter((n) => Array.isArray(src.weak) && src.weak.includes(n));
-    return { done, weak, pace: whole(src.pace, 10) || 2 };
+    return { done, weak, pace: whole(src.pace, 10) || 1 };
   }
 
   function stats(progress) {
@@ -87,9 +105,10 @@
   function reply(text, progress, before = [], logged = null) {
     const s = stats(progress);
     const q = String(text).toLowerCase();
+    if (logged && !logged.count) return `${logged.topic} is already finished on your roadmap. Extra practice still counts, so well done.`;
     if (logged) {
       const t = s.topics.find((x) => x.name === logged.topic);
-      return `Nice work. I added ${logged.count} to ${t.name}, so you are at ${t.done} of ${t.goal}. ${t.left ? `${many(t.left, 'more problem')} and that topic is done.` : s.next ? `That topic is finished. ${s.next.name} is next.` : 'That was the last topic on the roadmap.'}`;
+      return `Nice work. I ticked off ${logged.count} in ${t.name} on your roadmap, so you are at ${t.done} of ${t.goal}. ${t.left ? `${many(t.left, 'more problem')} and that topic is done.` : s.next ? `That topic is finished. ${s.next.name} is next.` : 'That was the last topic on the roadmap.'}`;
     }
     const weak = s.weak.length ? ` The game also caught you out on ${s.weak.slice(0, 3).join(', ')}, so mix one of those in.` : '';
 
@@ -126,7 +145,7 @@
     return 'I can plan today, show what is left, or help you get unstuck. For a hint, describe the problem: what you are given and what you have to find.';
   }
 
-  const api = { TOPICS, clean, stats, readLog, reply };
+  const api = { TOPICS, STEPS, clean, stats, readLog, reply };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Plan = api;
 })(typeof window !== 'undefined' ? window : globalThis);

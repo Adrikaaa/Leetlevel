@@ -5,7 +5,7 @@
   const last = {};
   let game = null;
   // Adding #week to the address plays all seven days in a row, for recording a demo.
-  const QUICK = location.hash === '#week';
+  const QUICK = Profile.DEMO;
   let daily = false; // true while playing one game day per real day
   let calendar = 0; // the real day the daily run is on
   let paused = false;
@@ -27,7 +27,8 @@
     } catch { return null; }
   }
   function saveDaily() {
-    if (!daily || !game || game.phase === 'play') return;
+    // In the middle of a lesson, only the stop after a spotted problem is safe to come back to.
+    if (!daily || !game || (game.phase === 'play' && game.desk?.state !== 'spotted')) return;
     try { localStorage.setItem('jop-daily', JSON.stringify({ calendar, game: game.save() })); } catch { /* the run lasts until the tab closes */ }
   }
   const locked = () => daily && game.phase === 'night' && today() <= calendar;
@@ -35,50 +36,41 @@
   const dayName = (i) => (daily ? new Date((calendar - game.day + i) * 86400000).toLocaleDateString('en', { weekday: 'long', timeZone: 'UTC' }) : DAYS[i].name);
   function roadmapStop() {
     const s = Coach.stats();
-    return s.next ? `Today on your real roadmap: ${plural(Math.min(s.pace, s.next.left), 'problem')} on ${s.next.name}. ${s.done} of ${s.total} done so far.` : 'Your real roadmap is finished.';
+    return s.next ? `Next on your roadmap: ${plural(Math.min(s.pace, s.next.left), 'problem')} on ${s.next.name}. ${s.done} of ${s.total} done so far.` : 'Your roadmap is finished.';
   }
 
-  const TOASTS = {
-    scroll: 'That was not five minutes.',
-    ignored: 'You feel bad about ignoring that.',
-    call: 'That helped more than you expected.',
-    chai: 'Chai. Better.',
-    phone: 'The phone is in the other room. Quiet for a while.',
-  };
+  const TOASTS = { chai: 'Chai. Better.' };
 
-  function dailyLabel() {
-    const run = loadDaily();
-    if (!run || run.game.phase === 'end') return 'Start day 1';
-    if (run.game.phase === 'night' && today() <= run.calendar) return `See tonight's problems`;
-    return `Continue day ${run.game.phase === 'night' ? run.game.day + 2 : run.game.day + 1}`;
+  // The run as the home screen sees it. "tonight" means today's lesson is already played.
+  function currentRun() {
+    const run = QUICK ? null : loadDaily();
+    if (run && run.game.phase !== 'end') {
+      // Show missed days straight away, not only once a lesson is opened.
+      run.calendar = Daily.catchUp(run.game, run.calendar, today());
+      run.justEnded = run.game.phase === 'end';
+    }
+    if (run) run.tonight = (run.game.phase === 'night' || run.game.phase === 'end') && today() <= run.calendar;
+    return run;
   }
-
-  function title() {
-    let best = '';
-    try { best = localStorage.getItem('jop-best') || ''; } catch { /* storage may be blocked */ }
-    return `<h1>LeetLevel</h1>
-      <p>You want to practise DSA every day. So does everyone, until about Wednesday. Keep your streak alive for one week of tired evenings, buzzing phones and a pile of problems that keeps growing.</p>
-      <button class="go" data-do="${QUICK ? 'new' : 'daily'}">${QUICK ? 'Start the quick week' : dailyLabel()}</button>
-      <p>${QUICK ? 'Recording mode: all seven evenings, one after another.' : 'One evening per real day. The next one opens at midnight, and a day you skip counts as missed.'}</p>
-      <p><button data-do="coach">Open the study coach</button></p>
-      ${best ? `<p>Your best score: ${Number(best) || 0}</p>` : ''}
-      <h3>How to play</h3>
-      <ul>
-        <li>Pick a problem from the pile and spot the pattern that solves it.</li>
-        <li>Each night, solve what you cracked on LeetCode. One real solve keeps the streak. Miss two days in a row and the run ends.</li>
-        <li>An easy first problem warms you up, so the next two cost half the energy.</li>
-        <li>Unsolved problems stay on the pile. At ${BACKLOG_LIMIT}, you give up.</li>
-      </ul>`;
+  function home() {
+    const run = currentRun();
+    const g = run && run.game;
+    let start = { action: 'daily', label: 'Start your first lesson' };
+    if (QUICK) start = { action: 'new', label: 'Start the week' };
+    else if (g && g.phase === 'end') start = run.tonight && g.ending === 'won' ? { action: 'coach', label: 'Done for today' } : { action: 'daily', label: run.justEnded ? 'See how the week ended' : 'Start a new week' };
+    else if (g && run.tonight) start = { action: 'daily', label: g.marks.at(-1) === null ? 'Solve one for real' : "See today's problems" };
+    else if (g) start = { action: 'daily', label: g.phase === 'play' ? 'Continue your lesson' : "Start today's lesson" };
+    return Home.html({ run, profile: Profile, stats: Coach.stats(), demo: QUICK, start, countdown: run && run.tonight ? Daily.untilMidnight(new Date()) : '' });
   }
 
   function brief(g) {
     const d = g.today;
     const revise = g.queue.filter((p) => p.revise).length;
     return `<h2>${dayName(g.day)}: ${d.title}</h2><p>${d.note}</p>
-      ${g.marks.at(-1) === false ? '<p><strong>You missed the last day. Solve at least one tonight, or the run ends.</strong></p>' : ''}
+      ${[false, 'frozen'].includes(g.marks.at(-1)) ? '<p><strong>You missed the last day. Solve at least one today, or the week ends.</strong></p>' : ''}
       ${daily ? `<p>${roadmapStop()}</p><p><button data-do="coach">Open the study coach</button></p>` : ''}
-      <p>${plural(g.queue.length, 'problem')} on the desk${revise ? `, including ${revise} to revise from last night` : ''}.</p>
-      <button class="go" data-do="day">Sit down to study</button>`;
+      <p>${plural(g.queue.length, 'problem')} on your desk${revise ? `, including ${revise} to revise from last night` : ''}.</p>
+      <button class="go" data-do="day">Start the lesson</button>`;
   }
 
   const NIGHT = {
@@ -106,16 +98,19 @@
 
   function markSolved(id) {
     const p = game.solvedForReal(id);
-    if (p) Coach.add(p.answer);
+    if (!p) return;
+    Profile.addSolved(p.id);
   }
   async function checkLeetCode() {
     const g = game;
-    if (!g || g.phase !== 'night' || !LeetCode.user || g.real.every((p) => p.done)) return;
+    if (!g || !(g.phase === 'night' || g.desk?.state === 'spotted') || !LeetCode.user || g.real.every((p) => p.done)) return;
     const pending = LeetCode.check(g.real);
     render();
     const found = await pending;
-    if (game === g && g.phase === 'night') {
+    if (game === g && ['night', 'play'].includes(g.phase)) {
+      const xp = game.score;
       found.forEach((p) => markSolved(p.id));
+      Profile.addXp(game.score - xp);
       after();
       saveDaily();
     }
@@ -127,19 +122,22 @@
     const mark = g.marks.at(-1);
     const last = g.marks.length === DAYS.length;
     const list = g.real.length ? `<h3>Now solve them for real</h3>
-      <p>${mark ? 'Your streak is safe. Any you leave come back tomorrow.' : `Solve at least one on LeetCode ${daily ? 'before midnight' : 'before the next day'} to keep your streak. Any you leave come back tomorrow.`}</p>
+      <p>${mark === true ? 'Your streak is safe. Any you leave come back tomorrow.' : `Solve at least one on LeetCode ${daily ? 'before midnight' : 'before the next day'} to keep your streak. Any you leave come back tomorrow.`}</p>
       <ul class="real">${g.real.map((p) => `<li>${tag(p)}<a href="${p.url}" target="_blank" rel="noopener">${p.title}</a>${p.done ? '<b>Solved</b>' : byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : '<i>Not solved yet</i>'}</li>`).join('')}</ul>${leetcode(g)}` : '';
     const wait = Daily.untilMidnight(new Date());
     const go = locked() && !(last && mark !== null)
-      ? `<p><strong>${last ? 'The week ends' : `Day ${g.day + 2} opens`} at midnight, in ${wait}.</strong></p><button data-do="coach">Open the study coach</button> <button data-do="home">Back to the start</button>`
+      ? `<p><strong>${last ? 'The week ends' : `Day ${g.day + 2} opens`} at midnight, in ${wait}.</strong></p><button data-do="coach">Open the study coach</button> <button data-do="home">Back to your roadmap</button>`
       : `<button class="go" data-do="${daily && !last ? 'daily' : 'next'}">${last ? 'Finish the week' : 'Next day'}</button>`;
-    return `<h2>${mark ? `Streak: ${plural(g.streak, 'day')}` : mark === null ? 'Streak not safe yet' : 'Streak broken'}</h2>
-      <p>${NIGHT[n.reason]} ${n.solved ? `You cracked ${n.solved} tonight.` : 'Nothing solved today. One bad day is fine. Do not miss tomorrow, even if it is just one easy problem.'}</p>
+    const safe = mark === true;
+    const face = safe ? 'flame' : mark === 'frozen' ? 'freeze' : 'flameOff';
+    const title = safe ? `${plural(g.streak, 'day')} in a row` : mark === null ? 'Streak not safe yet' : mark === 'frozen' ? 'Streak frozen' : 'Streak broken';
+    return `<div class="result ${safe ? 'safe' : ''}">${Sprites.img(face, 96)}<div><h2>${title}</h2><p>+${g.xpToday} XP today</p></div></div>
+      <p>${NIGHT[n.reason]} ${n.solved ? `You cracked ${n.solved} tonight.` : `Nothing solved today. ${mark === 'frozen' ? 'A streak freeze covered it. ' : ''}Do not miss tomorrow, even if it is just one easy problem.`}</p>
       ${list}<p>Energy tomorrow: ${n.energy}${n.early ? `, with ${n.early} from going to bed early` : ''}.</p>${go}`;
   }
 
   const ENDINGS = {
-    won: ['You made it to Sunday night', 'Not every evening was good. You showed up anyway.'],
+    won: ['You finished the week', 'Not every evening was good. You showed up anyway.'],
     twice: ['Two days missed in a row', 'One missed day is an accident. The second one is how streaks end. Next time, save a bad day with one easy problem.'],
     backlog: ['The pile won', 'You looked at the desk and closed the laptop. Next time, clear small ones first so the pile never gets this tall.'],
   };
@@ -147,8 +145,8 @@
     const [head, text] = ENDINGS[g.ending];
     const missed = [...g.missed.values()].slice(0, 6);
     return `<h2>${head}</h2><p>${text}</p>
-      <div class="stats"><div><b>${g.best}</b>day best streak</div><div><b>${g.solved}</b>patterns spotted</div><div><b>${g.realSolved}</b>solved on LeetCode</div><div><b>${g.score}</b>points</div></div>
-      <button class="go" data-do="home">Play again</button>
+      <div class="stats"><div><b>${g.best}</b>day best streak</div><div><b>${g.solved}</b>patterns spotted</div><div><b>${g.realSolved}</b>solved on LeetCode</div><div><b>${g.score}</b>XP</div></div>
+      <button class="go" data-do="home">Back to your roadmap</button>
       <p><button data-do="coach">Plan your real practice with the coach</button></p>
       ${missed.length ? `<h3>Patterns to revise for real</h3><ul>${missed.map((p) => `<li><strong>${p.title}: ${p.answer}.</strong> ${p.why}</li>`).join('')}</ul>` : ''}`;
   }
@@ -158,16 +156,34 @@
       `<button class="card" data-do="pick" data-i="${i}" ${g.desk ? 'disabled' : ''}><span>${p.title}</span>${p.revise ? '<em class="tag revise">Revise</em>' : ''}${tag(p)}</button>`).join('')}</div>`;
   }
 
+  // Every question has the same four steps, so it is always clear what comes next.
+  const STEP_NAMES = ['Spot the pattern', 'Make a plan', 'Solve it on LeetCode', 'Come back'];
+  const stepper = (now) => `<ol class="steps">${STEP_NAMES.map((name, i) => `<li class="${i < now ? 'past' : i === now ? 'now' : ''}"><b>${i + 1}</b>${name}</li>`).join('')}</ol>`;
+  const link = (p, cls = '') => `<a class="lc ${cls}" href="${p.url}" target="_blank" rel="noopener">Open on LeetCode</a>`;
+
+  function spotted(g) {
+    const { p } = g.desk;
+    const done = g.real.find((x) => x.id === p.id)?.done;
+    const topic = Coach.stats().topics.find((t) => t.name === p.answer);
+    return `${stepper(done ? 4 : 2)}${tag(p)}<h2>${p.title}</h2>
+      <p><strong>${p.answer}.</strong> ${p.why}</p>
+      <h3>Your plan</h3><ol class="plan">${Plan.STEPS[p.answer].map((x) => `<li>${x}</li>`).join('')}</ol>
+      ${done ? `<p class="cleared">Solved for real. ${p.answer} is now ${topic.done} of ${topic.goal} on your roadmap.</p>`
+        : `<div class="row">${link(p, 'big')}${byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : ''}</div><p>The clock is stopped. Take as long as you need, then come back here.</p>${leetcode(g)}`}
+      <div class="row"><button class="${done ? 'go' : ''}" data-do="proceed">${done ? 'Continue' : 'Solve it later'}</button></div>`;
+  }
+
   function desk(g) {
     const d = g.desk;
+    if (d && d.state === 'spotted') return spotted(g);
     if (!d) {
       const tip = g.solvedToday === 0
         ? 'Nothing solved yet today. An easy one first makes the rest cheaper.'
-        : g.warm ? `You are warmed up. The next ${g.warm === 1 ? 'problem costs' : '2 problems cost'} half the energy.` : 'You have one to solve for real tonight. Do more, or stop here and wake up rested.';
+        : g.warm ? `You are warmed up. The next ${g.warm === 1 ? 'problem costs' : '2 problems cost'} half the energy.` : 'Do another, or stop here and wake up rested.';
       return `<h2>${g.solvedToday ? 'What next?' : 'Pick a problem'}</h2><p class="clue">${tip}</p>${toast ? `<p>${toast}</p>` : ''}
         ${g.solvedToday ? '<div class="row"><button class="go" data-do="sleep"><kbd>S</kbd>Call it a night</button></div>' : ''}`;
     }
-    const head = `${tag(d.p)}${d.p.revise ? ' <em class="tag revise">Revise</em>' : ''}<h2>${d.p.title}</h2><p class="clue">${d.p.clue}</p>`;
+    const head = `${stepper(d.state === 'read' ? 0 : 1)}${tag(d.p)}${d.p.revise ? ' <em class="tag revise">Revise</em>' : ''}<h2>${d.p.title}</h2><p class="clue">${d.p.clue}</p>`;
     if (d.state === 'code') {
       return `${head}<p><strong>${d.p.answer}.</strong> ${d.p.why}</p><div class="bar"><i id="work"></i></div>
         <p>${d.cold ? 'Writing it up slowly. You started cold on a big one.' : 'Writing it up.'}</p>`;
@@ -179,22 +195,17 @@
     }
     return `${head}<div class="options">${d.options.map((o, i) =>
       `<button data-do="answer" data-i="${i}" ${d.out.includes(i) ? 'disabled class="out"' : ''}><kbd>${i + 1}</kbd>${o}</button>`).join('')}</div>
-      <div class="row"><button class="plain" data-do="back">Put it back</button>${toast ? `<span>${toast}</span>` : ''}</div>`;
+      <div class="row">${link(d.p)}<button class="plain" data-do="back">Put it back</button>${toast ? `<span>${toast}</span>` : ''}</div>`;
   }
 
   function tools(g) {
     const t = g.tools;
-    const stopped = g.desk && g.desk.state === 'why';
+    const stopped = g.desk && g.desk.state !== 'read';
     const read = g.desk && g.desk.state === 'read';
     const b = (key, name, label, note, off) => `<button data-do="tool" data-i="${name}" ${!t[name] || stopped || off ? 'disabled' : ''}><kbd>${key}</kbd>${label}<small>${t[name] ? note : 'Used up for today'}</small></button>`;
     return b('C', 'chai', 'Chai break', '+24 energy, costs some time')
-      + b('P', 'phone', g.quiet > 0 ? 'Phone is away' : 'Put the phone away', 'Blocks distractions for a while')
       + b('H', 'hint', 'Read a hint', `Rules out wrong patterns, ${t.hint} left`, !read);
   }
-
-  const pings = (g) => (g.desk && g.desk.state === 'why' ? '' : g.pings.map((p) =>
-    `<div class="ping ${p.real ? 'real' : ''}" role="alert" style="left:calc((100% - 286px) * ${(0.35 + p.x * 0.65).toFixed(3)} + 8px);top:${(8 + p.y * 38).toFixed(1)}%"><strong>${p.from}</strong><p>${p.text}</p><div>
-      <button data-do="no" data-i="${p.id}">Not now</button><button data-do="yes" data-i="${p.id}">${p.yes}</button></div></div>`).join(''));
 
   const time = (g) => {
     const m = Math.floor((1 - g.time / g.today.len) * 240 * (g.today.len < 30 ? 0.5 : 1)) + (g.today.len < 30 ? 120 : 0);
@@ -213,11 +224,11 @@
     $('panel').classList.toggle('over', paused);
     // Do not redraw the panel under someone typing their username.
     if (document.activeElement?.id !== 'lcUser') set('panel', paused ? '<h2>Paused</h2><p>The streak will wait.</p><button class="go" data-do="pause">Keep going</button>'
-      : !g ? title() : { brief, night, end }[g.phase]?.(g) ?? '');
+      : !g ? home() : { brief, night, end }[g.phase]?.(g) ?? '');
     if (!g) return;
     set('dayName', dayName(g.day));
     set('clock', playing ? time(g) : g.phase === 'brief' ? 'Evening' : 'Night');
-    set('week', DAYS.map((d, i) => `<li class="${g.marks[i] === true ? 'kept' : g.marks[i] === false ? 'missed' : ''} ${i === g.day ? 'now' : ''}" title="${dayName(i)}">${dayName(i)[0]}</li>`).join(''));
+    set('week', DAYS.map((d, i) => `<li class="${g.marks[i] === true ? 'kept' : g.marks[i] === false ? 'missed' : g.marks[i] === 'frozen' ? 'frozen' : ''} ${i === g.day ? 'now' : ''}" title="${dayName(i)}">${dayName(i)[0]}</li>`).join(''));
     $('energy').value = Math.max(0, g.energy);
     set('energyNum', String(Math.max(0, Math.ceil(g.energy))));
     $('backlog').max = BACKLOG_LIMIT;
@@ -227,24 +238,26 @@
     set('queue', queue(g));
     set('desk', desk(g));
     set('tools', tools(g));
-    set('pings', pings(g));
     if (g.desk && g.desk.state === 'code') $('work').style.width = `${100 * (1 - g.desk.left / g.desk.total)}%`;
   }
 
   function sceneState() {
     const g = game;
-    if (!g) return { late: 0.55, energy: 80, pings: 0, typing: true, books: ['hard', 'medium', 'medium', 'easy', 'easy'], marks: [true, true] };
+    if (!g) return { late: 0.55, energy: 80, typing: true, books: ['hard', 'medium', 'medium', 'easy', 'easy'], marks: [true, true] };
     const waiting = [...g.later, ...g.queue];
     return {
       late: g.phase === 'brief' ? 0 : g.phase === 'play' ? 1 - g.time / g.today.len : 1,
-      energy: g.energy, pings: g.pings.length, typing: !!(g.desk && g.desk.state === 'code'),
+      energy: g.energy, typing: !!(g.desk && g.desk.state === 'code'),
       books: waiting.map((p) => p.level).sort((a, b) => 'hme'.indexOf(a[0]) - 'hme'.indexOf(b[0])), marks: g.marks,
     };
   }
 
   const ACTIONS = {
-    new: () => { daily = false; game = new Game(PROBLEMS); toast = ''; },
+    new: () => { daily = false; game = newWeek(0, 1); toast = ''; },
     home: () => { game = null; },
+    node: (i) => Home.toggle(i),
+    jump: (i) => $(i).scrollIntoView({ behavior: 'smooth' }),
+    proceed: () => game.proceed(),
     daily: () => {
       const run = loadDaily();
       daily = true;
@@ -253,7 +266,9 @@
         game = run.game;
         calendar = Daily.catchUp(game, run.calendar, today());
       } else {
-        game = new Game(PROBLEMS);
+        // A finished week hands its streak to the next one, unless days were missed in between.
+        const keep = run && run.game.ending === 'won' && today() - run.calendar <= 1;
+        game = newWeek(keep ? run.game.streak : 0, keep ? run.game.freezes : 1);
         calendar = today();
       }
     },
@@ -264,21 +279,24 @@
     back: () => game.putBack(),
     got: () => game.gotIt(),
     sleep: () => game.sleepNow(),
-    real: (i) => markSolved(Number(i)),
+    real: (i) => markSolved(i),
     check: () => { checkLeetCode(); },
     unlink: () => LeetCode.setUser(''),
     tool: (i) => game.useTool(i),
-    yes: (i) => game.reply(Number(i), true),
-    no: (i) => game.reply(Number(i), false),
     coach: () => {
       if (game && game.phase === 'play') paused = true;
       Coach.open();
     },
     pause: () => { if (paused || (game && game.phase === 'play')) paused = !paused; },
   };
+  const newWeek = (streak, freezes) => new Game(PROBLEMS, { topics: Plan.TOPICS.map((t) => t.name), solved: Profile.solved, streak, freezes });
+
   function act(name, i) {
+    const from = game;
+    const xp = game ? game.score : 0;
     Sound.unlock();
     ACTIONS[name](i);
+    if (game && game === from) Profile.addXp(game.score - xp);
     after();
     saveDaily();
     render();
@@ -292,8 +310,7 @@
       if (TOASTS[e.type]) toast = TOASTS[e.type];
       if (e.type === 'solved') toast = '';
       if (e.type === 'won' || e.type === 'lost') {
-        try { localStorage.setItem('jop-weak', JSON.stringify([...new Set([...game.missed.values()].map((p) => p.answer))])); } catch { /* the coach works without it */ }
-        try { localStorage.setItem('jop-best', Math.max(game.score, Number(localStorage.getItem('jop-best')) || 0)); } catch { /* fine without it */ }
+        if (!QUICK) try { localStorage.setItem('jop-weak', JSON.stringify([...new Set([...game.missed.values()].map((p) => p.answer))])); } catch { /* the coach works without it */ }
       }
     }
   }
@@ -315,10 +332,10 @@
   $('pause').addEventListener('click', () => act('pause'));
   $('coachBtn').addEventListener('click', () => act('coach'));
   $('mute').addEventListener('click', () => { $('mute').textContent = Sound.toggle() ? 'Sound on' : 'Sound off'; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && game && game.phase === 'play') { paused = true; render(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && game && game.phase === 'play' && game.desk?.state !== 'spotted') { paused = true; render(); } });
 
   document.addEventListener('keydown', (e) => {
-    if ($('coach').open) return;
+    if ($('coach').open || e.target.id === 'lcUser') return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
     if (k === 'escape') return act('pause');
@@ -326,10 +343,8 @@
     const d = game.desk;
     if (k >= '1' && k <= '9') act(d ? 'answer' : 'pick', Number(k) - 1);
     else if (k === 'c') act('tool', 'chai');
-    else if (k === 'p') act('tool', 'phone');
     else if (k === 'h') act('tool', 'hint');
     else if (k === 's') act('sleep');
-    else if (k === 'x' && game.pings.length) act('no', game.pings[game.pings.length - 1].id);
     else if (k === 'enter' && d && d.state === 'why') { e.preventDefault(); act('got'); }
   });
 
@@ -339,7 +354,9 @@
     clock += dt;
     if (game && !paused) {
       const before = game.phase;
+      const xp = game.score;
       game.tick(dt);
+      Profile.addXp(game.score - xp);
       after();
       if (game.phase !== before) { saveDaily(); checkLeetCode(); }
     }

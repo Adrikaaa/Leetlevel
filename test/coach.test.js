@@ -6,12 +6,16 @@ const PROBLEMS = require('../js/problems.js');
 test('every pattern in the game is on the roadmap', () => {
   const names = Plan.TOPICS.map((t) => t.name);
   for (const p of PROBLEMS) assert.ok(names.includes(p.answer), p.answer);
+  for (const t of Plan.TOPICS) {
+    assert.equal(t.goal, PROBLEMS.filter((p) => p.answer === t.name).length, t.name);
+    assert.equal(Plan.STEPS[t.name].length, 3, t.name);
+  }
 });
 
 test('progress adds up and ignores bad input', () => {
-  const s = Plan.stats({ done: { 'Hash map': 4, Stack: -3, junk: 9 }, pace: 2, weak: ['Heap', '<b>'] });
-  assert.equal(s.done, 4);
-  assert.equal(s.left, s.total - 4);
+  const s = Plan.stats({ done: { 'Hash map': 2, Stack: -3, junk: 9 }, pace: 2, weak: ['Heap', '<b>'] });
+  assert.equal(s.done, 2);
+  assert.equal(s.left, s.total - 2);
   assert.equal(s.days, Math.ceil(s.left / 2));
   assert.deepEqual(s.weak, ['Heap']);
   assert.equal(Plan.stats(null).done, 0);
@@ -40,7 +44,7 @@ test('the endpoint sends a system prompt with progress and keeps the key private
     const res = await ask({ messages: [{ role: 'user', content: 'hi' }], progress: { done: { 'Hash map': 3 } } });
     assert.deepEqual(await res.json(), { reply: 'Hello' });
     assert.match(sent.system, /Never give the solution/);
-    assert.match(sent.system, /Hash map 3\/10/);
+    assert.match(sent.system, /Hash map 3\/3/);
   } finally {
     globalThis.fetch = real;
     if (key === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = key;

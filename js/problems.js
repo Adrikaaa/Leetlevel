@@ -15,6 +15,9 @@
     ['easy', 'Many range totals', 'The array never changes. Answer 10,000 questions like "sum from i to j".', 'Prefix sum', ['Stack', 'Heap', 'Backtracking'], 'Store running totals once, then every answer is one subtraction.', 'range-sum-query-immutable'],
     ['easy', 'Undo button', 'Build an undo feature: the latest action is reversed first.', 'Stack', ['Heap', 'Hash map', 'Binary search'], 'Last in, first out is exactly how undo behaves.', 'backspace-string-compare'],
 
+    ['easy', 'Two numbers, one target', 'Unsorted array. Find the two numbers that add up to the target in one pass.', 'Hash map', ['Heap', 'Trie', 'Topological sort'], 'For each number, look up the partner it needs.', 'two-sum'],
+    ['easy', 'Happy number', 'Keep replacing a number with the sum of its squared digits. Does it get stuck in a loop? Use constant memory.', 'Fast and slow pointers', ['Trie', 'Heap', 'Prefix sum'], 'The numbers form a chain, so a fast walker catches a slow one in any loop.', 'happy-number'],
+
     ['medium', 'Longest unique stretch', 'Find the longest substring with no repeated letters.', 'Sliding window', ['Heap', 'Topological sort', 'Binary search'], 'Grow the window, and shrink it when a letter repeats.', 'longest-substring-without-repeating-characters'],
     ['medium', 'Warmer days', 'For each day, how long until a warmer one? Do it in one pass.', 'Stack', ['Binary search', 'Prefix sum', 'Union find'], 'Keep the waiting days on a stack and pop when a warmer day comes.', 'daily-temperatures'],
     ['medium', 'Fewest moves', 'A grid with walls. What is the fewest steps from start to exit?', 'Breadth-first search', ['Two pointers', 'Stack', 'Prefix sum'], 'BFS spreads one step at a time, so its first arrival is shortest.', 'nearest-exit-from-entrance-in-maze'],
@@ -30,6 +33,17 @@
     ['medium', 'Tree, level by level', 'Print a tree one row at a time, from top to bottom.', 'Breadth-first search', ['Backtracking', 'Binary search', 'Union find'], 'A queue handles each row fully before the next.', 'binary-tree-level-order-traversal'],
     ['medium', 'House robber', 'Take money from houses, but never from two neighbours. Get the most.', 'Dynamic programming', ['Sliding window', 'Stack', 'Binary search'], 'At each house, compare taking it with skipping it.', 'house-robber'],
 
+    ['medium', 'Most water', 'Walls of different heights in a row. Pick two that hold the most water.', 'Two pointers', ['Trie', 'Topological sort', 'Union find'], 'Start at both ends and always move the shorter wall.', 'container-with-most-water'],
+    ['medium', 'Everything but me', 'For each number, find the product of all the others without dividing.', 'Prefix sum', ['Binary search', 'Trie', 'Union find'], 'Same idea as running totals: multiply everything before with everything after.', 'product-of-array-except-self'],
+    ['medium', 'Every order', 'List every possible order of these numbers.', 'Backtracking', ['Heap', 'Binary search', 'Prefix sum'], 'Choose one, go deeper with the rest, then undo the choice.', 'permutations'],
+    ['medium', 'Can you reach the end?', 'Each square says how far you may jump. Can you reach the last one, in one pass?', 'Greedy', ['Trie', 'Union find', 'Heap'], 'Only the furthest reachable square matters.', 'jump-game'],
+    ['medium', 'Round trip on fuel', 'Petrol pumps on a circle. Which one can you start from and get all the way round?', 'Greedy', ['Trie', 'Topological sort', 'Backtracking'], 'If you run dry, no stop before that point works, so start after it.', 'gas-station'],
+    ['medium', 'Can you graduate?', 'Some courses need others first. Is it possible to finish them all?', 'Topological sort', ['Sliding window', 'Two pointers', 'Heap'], 'If no course is ever free to take next, there is a circle.', 'course-schedule'],
+    ['medium', 'The extra link', 'A network was a tree until one link was added. Links come one by one. Find the extra one.', 'Union find', ['Sliding window', 'Heap', 'Prefix sum'], 'The extra link joins two things that are already in the same group.', 'redundant-connection'],
+    ['medium', 'Same person, many emails', 'Accounts that share any email belong to one person. Merge them.', 'Union find', ['Two pointers', 'Binary search', 'Greedy'], 'Each shared email joins two accounts into one group.', 'accounts-merge'],
+    ['medium', 'Build a word tree', 'Store words so you can quickly ask "does any word start with this?"', 'Trie', ['Heap', 'Two pointers', 'Union find'], 'Each step down the tree is one more letter.', 'implement-trie-prefix-tree'],
+    ['medium', 'Words with blanks', 'Look up words where a dot can stand for any letter.', 'Trie', ['Heap', 'Union find', 'Prefix sum'], 'Walk the letter tree, and at a dot try every branch.', 'design-add-and-search-words-data-structure'],
+
     ['hard', 'Smallest cover', 'Find the shortest stretch of S that contains every letter of T.', 'Sliding window', ['Heap', 'Union find', 'Topological sort', 'Binary search'], 'Expand until every letter is covered, then shrink from the left.', 'minimum-window-substring'],
     ['hard', 'Merge K lists', 'K sorted lists. Merge them into one by always picking the next smallest.', 'Heap', ['Sliding window', 'Trie', 'Backtracking', 'Prefix sum'], 'A heap holds the front of each list and hands you the smallest.', 'merge-k-sorted-lists'],
     ['hard', 'N queens', 'Place N queens so that none attack each other. Show every layout.', 'Backtracking', ['Two pointers', 'Heap', 'Prefix sum', 'Binary search'], 'Place one, go deeper, and undo when it stops working.', 'n-queens'],
@@ -40,7 +54,7 @@
     ['hard', 'Word ladder', 'Change one letter at a time, using real words only. Find the shortest chain.', 'Breadth-first search', ['Stack', 'Prefix sum', 'Binary search', 'Greedy'], 'Words are nodes, and "shortest chain" is the clue for BFS.', 'word-ladder'],
     ['hard', 'Running median', 'Numbers keep arriving. Report the median after each one.', 'Heap', ['Sliding window', 'Trie', 'Union find', 'Backtracking'], 'One heap for the lower half, one for the upper half.', 'find-median-from-data-stream'],
   ];
-  const PROBLEMS = RAW.map(([level, title, clue, answer, wrong, why, slug], id) => ({ id, level, title, clue, answer, wrong, why, url: `https://leetcode.com/problems/${slug}/` }));
+  const PROBLEMS = RAW.map(([level, title, clue, answer, wrong, why, slug]) => ({ id: slug, level, title, clue, answer, wrong, why, url: `https://leetcode.com/problems/${slug}/` }));
   if (typeof module !== 'undefined') module.exports = PROBLEMS;
   else root.PROBLEMS = PROBLEMS;
 })(typeof window !== 'undefined' ? window : globalThis);
