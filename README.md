@@ -115,7 +115,7 @@ Bit is the cat, and also a chatbot. Press the cat in the corner to chat.
 - **Get unstuck:** describe the problem and Bit gives you a hint, then a deeper one. Bit is built never to give the solution.
 - **Get going again:** "I missed yesterday" gets you a small first step, not a lecture.
 
-Bit works without any setup, using built-in replies. With an API key, Claude writes the answers.
+Bit works without any setup, using built-in replies. With a free Cohere key, AI writes the answers.
 
 ![Chatting with Bit the cat](docs/coach.png)
 
@@ -134,14 +134,13 @@ Open `index.html` in a browser. There's no build step. Opened this way, you pres
 
 **To check LeetCode automatically**, import the repo on [Vercel](https://vercel.com/new) and keep the default settings. LeetCode has no official API for this, so if the check fails, the **I solved it** button comes back.
 
-**To turn on AI**, for Bit's replies and the code check, set `ANTHROPIC_API_KEY` in the Vercel project's environment variables. Never commit the key, and set a spend limit on it, because anyone with the link can use it.
+**To turn on AI**, for Bit's replies and the code check, create a free trial key in the [Cohere dashboard](https://dashboard.cohere.com/api-keys) and set it as `COHERE_API_KEY` in the Vercel project's environment variables. Never commit the key. A trial key allows 1,000 calls a month, shared by everyone who opens the link. When they run out, Bit goes back to the built-in replies and the page asks you to check your own code.
 
 **To record a demo**, add `#week` to the address and reload. Seven days play in a row, solved questions come back for revision at once, and nothing is saved.
 
 **To run the tests:**
 
 ```
-npm install
 npm test
 ```
 
@@ -162,8 +161,9 @@ Plain HTML, CSS and JavaScript, plus three serverless functions. The art is draw
 | `js/home.js`, `js/ui.js` | Home screen, topic pages and every other screen |
 | `js/scene.js`, `js/sprites.js`, `js/sound.js` | The bedroom, Bit and the sounds |
 | `js/leetcode.js`, `api/leetcode.mjs` | LeetCode profile check |
-| `api/coach.mjs` | Bit's AI replies, from Claude |
-| `api/check.mjs` | The AI check of rewritten solutions, from Claude |
+| `api/coach.mjs` | Bit's AI replies, from Cohere |
+| `api/check.mjs` | The AI check of rewritten solutions, from Cohere |
+| `api/_cohere.mjs` | The call to Cohere, shared by both |
 
 ## Credits
 

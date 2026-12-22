@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "description": "A browser game and study coach about keeping up with DSA practice every day.",
-  "scripts": { "test": "node --test" },
-  "engines": { "node": ">=20" },
-  "dependencies": { "@anthropic-ai/sdk": "^1.24.0" }
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

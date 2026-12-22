@@ -31,25 +31,25 @@ test('built-in coach reports what is left and refuses solutions', () => {
 test('the endpoint sends a system prompt with progress and keeps the key private', async () => {
   const { POST } = await import('../api/coach.mjs');
   const ask = (body) => POST(new Request('http://x/api/coach', { method: 'POST', body: JSON.stringify(body) }));
-  const key = process.env.ANTHROPIC_API_KEY;
+  const key = process.env.COHERE_API_KEY;
   const real = globalThis.fetch;
   try {
-    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.COHERE_API_KEY;
     assert.equal((await ask({})).status, 503);
-    process.env.ANTHROPIC_API_KEY = 'test-key';
+    process.env.COHERE_API_KEY = 'test-key';
     let sent;
     globalThis.fetch = async (url, init) => {
       sent = JSON.parse(init.body);
-      return Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hello' }], usage: {} });
+      return Response.json({ finish_reason: 'COMPLETE', message: { role: 'assistant', content: [{ type: 'thinking', thinking: 'hm' }, { type: 'text', text: 'Hello' }] } });
     };
     assert.equal((await ask({ messages: [{ role: 'system', content: 'x' }] })).status, 400);
     const res = await ask({ messages: [{ role: 'user', content: 'hi' }], progress: { done: { Arrays: 3 } } });
     assert.deepEqual(await res.json(), { reply: 'Hello' });
-    assert.match(sent.system, /Never give the solution/);
-    assert.match(sent.system, /Arrays 3\/27/);
+    assert.match(sent.messages[0].content, /Never give the solution/);
+    assert.match(sent.messages[0].content, /Arrays 3\/27/);
   } finally {
     globalThis.fetch = real;
-    if (key === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = key;
+    if (key === undefined) delete process.env.COHERE_API_KEY; else process.env.COHERE_API_KEY = key;
   }
 });
 

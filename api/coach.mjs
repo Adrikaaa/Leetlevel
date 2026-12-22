@@ -1,8 +1,6 @@
 // Chat endpoint for the study coach (a Vercel function).
-// The API key stays on the server, in the ANTHROPIC_API_KEY environment variable.
-import Anthropic from '@anthropic-ai/sdk';
 import Plan from '../js/plan.js';
-import { json, tooMany } from './_guard.mjs';
+import { askCohere, json, tooMany } from './_cohere.mjs';
 
 const MAX_TURNS = 12;
 const MAX_CHARS = 1500;
@@ -40,7 +38,7 @@ function readMessages(input) {
 }
 
 export async function POST(request) {
-  if (!process.env.ANTHROPIC_API_KEY) return json(503, { error: 'The AI coach is not set up.' });
+  if (!process.env.COHERE_API_KEY) return json(503, { error: 'The AI coach is not set up.' });
   if (tooMany(request)) return json(429, { error: 'Too many messages. Wait a minute.' });
 
   let body;
@@ -48,24 +46,6 @@ export async function POST(request) {
   const messages = readMessages(body?.messages);
   if (!messages) return json(400, { error: 'That message could not be read.' });
 
-  try {
-    const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
-    const response = await client.beta.messages.create({
-      model: 'claude-opus-5-6',
-      max_tokens: 4000,
-      output_config: { effort: 'low' },
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      system: `${SYSTEM}\n\n${describe(body.progress)}`,
-      messages,
-    });
-    const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
-    if (response.stop_reason === 'refusal' || !text) return json(502, { error: 'The coach had no answer to that.' });
-    return json(200, { reply: text });
-  } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return json(429, { error: 'The coach is busy. Try again soon.' });
-    if (error instanceof Anthropic.APIError) console.error('Claude API error', error.status, error.message);
-    else console.error(error);
-    return json(502, { error: 'The coach could not be reached.' });
-  }
+  const { text, status, error } = await askCohere({ system: `${SYSTEM}\n\n${describe(body.progress)}`, messages });
+  return text ? json(200, { reply: text }) : json(status, { error });
 }
