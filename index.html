@@ -11,7 +11,7 @@
 <body>
 <main id="game">
   <header id="hud">
-    <button id="backBtn" type="button" data-do="up" hidden>&larr; Back</button>
+    <button id="homeBtn" type="button" data-do="home" hidden><svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0h1v1h1v1h1v1h1v1h1v1H9v5H6V7H4v3H1V5H0V4h1V3h1V2h1V1h1V0z" fill="currentColor"/></svg>Home</button>
     <div class="when"><strong id="dayName"></strong><span id="clock"></span></div>
     <div id="streak"></div>
     <ol id="week" aria-label="Streak this week"></ol>
@@ -53,12 +53,14 @@
     <ol id="topics"></ol>
   </section>
 </dialog>
+<script src="js/sheet.js"></script>
+<script src="js/patterns.js"></script>
 <script src="js/problems.js"></script>
 <script src="js/engine.js"></script>
-<script src="js/questions.js"></script>
 <script src="js/pictures.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/daily.js"></script>
+<script src="js/revise.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/home.js"></script>

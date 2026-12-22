@@ -24,7 +24,7 @@ const Coach = (() => {
     $('eta').textContent = s.left ? `At this pace you finish around ${finish.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'You finished the roadmap.';
     $('pace').value = String(Math.min(5, s.pace));
     $('topics').innerHTML = s.topics.map((t) => `<li class="${s.next && s.next.name === t.name ? 'next' : ''}">
-      <strong>${t.name}${s.next && s.next.name === t.name ? '<em>Study this next</em>' : s.weak.includes(t.name) ? '<em>Missed in the game</em>' : ''}</strong><span>${t.done} / ${t.goal}</span>
+      <strong>${t.name}${s.next && s.next.name === t.name ? '<em>Study this next</em>' : ''}</strong><span>${t.done} / ${t.goal}</span>
       <div><i style="width:${Math.min(100, (100 * t.done) / t.goal)}%"></i></div>
       <button type="button" data-t="${t.name}" data-d="-1" aria-label="One fewer ${t.name}">−</button><button type="button" data-t="${t.name}" data-d="1" aria-label="One more ${t.name}">+</button></li>`).join('');
   }

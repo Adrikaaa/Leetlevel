@@ -10,9 +10,15 @@ I want to practise DSA every day, and I stop by Wednesday. I'm tired, unsolved p
 
 ## How to play
 
-The home screen shows your streak and a short list of what to do today. Press a problem to read the question with its picture and examples, open it on LeetCode, solve it and come back. One solved problem keeps the streak.
+The home screen shows your streak and a short list of what to do today. Press a problem to read a short summary with an example, open it on LeetCode, solve it and come back. One new problem keeps the streak.
 
-Or play today's lesson, which mixes patterns so you learn to spot them:
+The roadmap follows [Striver's A2Z DSA sheet](https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2/): 17 topics and the 249 questions on it that LeetCode has, in his order. Press a topic to see its questions step by step. 11 of them need LeetCode Premium, so they are marked as extras and never block you.
+
+**Revision.** A solved problem comes back after 2, 7 and 21 days, mixed in with the new ones. You write it again on a blank page inside LeetLevel, with no LeetCode link, because your old solution is one click away there. Then you check it against the example and say how it went. A bad try comes back tomorrow. The page doesn't run your code.
+
+![Redoing a solved question on a blank page](docs/revise.png)
+
+Or play today's lesson, where you practise spotting the pattern first:
 
 LeetLevel gives you one lesson per real day, with about four minutes on the clock. The next one opens at midnight, and weeks run Monday to Sunday.
 
@@ -28,9 +34,10 @@ What helps in real life is what helps in the game:
 | In real life | In the game |
 | --- | --- |
 | A game score impresses nobody | A problem only clears once it's solved on LeetCode |
-| "What do I even study next?" | A roadmap of 15 topics and 47 problems shows what's done, what's left and where you are |
+| "What do I even study next?" | Striver's sheet as a roadmap shows what's done, what's left and where you are |
 | Starting is the hardest part | An easy first problem makes the next two cost half the energy |
 | Some days are bad | One real solve keeps the streak, and a freeze covers one missed day |
+| You solve it once and forget it | Solved problems come back, to be written again from memory |
 | You forget what you got wrong | A wrong answer explains the pattern, and the problem comes back the next day |
 
 Two missed days in a row, or 18 problems left waiting, end the week. The roadmap stays.
@@ -68,12 +75,16 @@ Plain HTML, CSS and JavaScript, plus two serverless functions. The art is drawn 
 | --- | --- |
 | `js/engine.js` | Lesson rules, energy, streak and freezes |
 | `js/daily.js` | Real days and the midnight unlock |
-| `js/problems.js` | Problems, patterns and LeetCode links |
-| `js/questions.js`, `js/pictures.js` | Full questions, examples and pictures |
+| `js/sheet.js` | The question list: order, summaries, examples and pictures |
+| `js/patterns.js`, `js/problems.js` | Patterns, plans and LeetCode links |
+| `js/pictures.js` | Draws the pictures |
+| `js/revise.js` | When a solved problem comes back |
 | `js/plan.js` | Roadmap, plans and built-in coach replies |
 | `js/home.js` | Home screen and roadmap |
 | `js/leetcode.js`, `api/leetcode.mjs` | LeetCode profile check |
 | `api/coach.mjs` | AI coach endpoint |
+
+The question order comes from Striver's A2Z DSA sheet by Raj Vikramaditya (takeUforward). The summaries and examples are written for this game. LeetLevel is not affiliated with takeUforward.
 
 Fonts: Pixelify Sans and Atkinson Hyperlegible, with licences in `fonts/`. LeetLevel is not affiliated with LeetCode.
 

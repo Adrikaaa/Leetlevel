@@ -12,6 +12,7 @@
   let toast = '';
   let openTopic = null; // the topic page that is open, if any
   let openId = null; // the question opened from the roadmap
+  let redo = null; // the question being redone from memory: { id, code, step: write, check or done, wait }
   let clock = 0;
   let prev = 0;
   let drawn = 0;
@@ -22,16 +23,9 @@
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   const today = () => Daily.dayNumber(new Date());
-  // Weeks used to start on whatever day you joined. Moves such a run onto Monday to Sunday.
-  function alignWeek({ calendar: day, game: g }) {
-    const shift = Daily.weekday(day) - g.day;
-    if (shift < 0) return;
-    Object.assign(g, { day: g.day + shift, firstDay: shift, marks: [...Array(shift).fill('before'), ...g.marks], version: 3 });
-  }
   function loadDaily() {
     try {
       const data = JSON.parse(localStorage.getItem('jop-daily'));
-      if (data && data.game.version === 2) alignWeek(data);
       return data ? { calendar: data.calendar, game: Game.load(PROBLEMS, data.game) } : null;
     } catch { return null; }
   }
@@ -210,15 +204,17 @@
     return `${stepper(done ? 4 : 2)}${tag(p)}<h2>${p.title}</h2>
       <p><strong>${p.answer}.</strong> ${p.why}</p>
       <details><summary>Read the question again</summary>${question(p)}</details>
-      <h3>Your plan</h3><ol class="plan">${Plan.STEPS[p.answer].map((x) => `<li>${x}</li>`).join('')}</ol>
+      <h3>Your plan</h3>${plan(p)}
       ${done ? `<p class="cleared">Solved for real. ${p.topic} is now ${topic.done} of ${topic.goal} on your roadmap.</p>`
         : `<div class="row">${link(p, 'big')}${byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : ''}</div><p>The clock is stopped. Take as long as you need, then come back here.</p>${leetcode(g)}`}
       <div class="row"><button class="${done ? 'go' : ''}" data-do="proceed">${done ? 'Continue' : 'Solve it later'}</button></div>`;
   }
 
+  const plan = (p) => `<ol class="plan">${PATTERNS[p.answer].steps.map((x) => `<li>${x}</li>`).join('')}</ol>`;
+
   function question(p) {
     const q = QUESTIONS[p.id];
-    return `<p class="ask">${q.ask}</p><div class="show">${Pictures.draw(q.pic)}<div>
+    return `<p class="ask">${q.ask}</p><div class="${q.pic ? 'show' : ''}">${q.pic ? Pictures.draw(q.pic) : ''}<div>
       ${q.ex.map(([input, output, why], i) => `<div class="example"><b>Example ${i + 1}</b><p><span>Input</span><code>${input}</code></p><p><span>Output</span><code>${output}</code></p>${why ? `<p><span>Why</span>${why}</p>` : ''}</div>`).join('')}</div></div>`;
   }
 
@@ -228,14 +224,33 @@
     const done = Profile.solved.includes(id);
     const topic = Coach.stats().topics.find((t) => t.name === p.topic);
     const next = done && Home.nextAfter(p, Profile.solved);
-    return `<article class="sheet">
+    return `<button class="crumb" data-do="topic" data-i="${p.topic}">See all of ${p.topic}</button><article class="sheet">
       ${stepper(done ? 3 : 1, ['Read the question', 'Solve it on LeetCode', 'Come back'])}${tag(p)}<h2>${p.title}</h2>
       ${question(p)}
-      <details><summary>Show me a plan</summary><p><strong>${p.answer}.</strong> ${p.why}</p><ol class="plan">${Plan.STEPS[p.answer].map((x) => `<li>${x}</li>`).join('')}</ol></details>
+      <details><summary>Show me a plan</summary><p><strong>${p.answer}.</strong> ${p.why}</p>${plan(p)}</details>
       ${done ? `<p class="cleared">Solved for real. ${p.topic} is now ${topic.done} of ${topic.goal} on your roadmap.</p>
         <div class="row">${next ? `<button class="go" data-do="node" data-i="${next.id}">Next question</button>` : ''}${link(p)}</div>`
         : `<div class="row">${link(p, 'big')}${byHand() ? `<button data-do="real" data-i="${p.id}">I solved it</button>` : ''}</div>
         <p>LeetCode opens in a new tab. Solve it there, then come back here to tick it off.</p>${leetcode({ real: [{ ...p, done }] })}`}</article>`;
+  }
+
+  // A solved question, written again from memory. There is no LeetCode link here, because the old solution is on LeetCode.
+  const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function redoPage({ id, code, step, wait }) {
+    const p = PROBLEMS.find((x) => x.id === id);
+    const names = ['Write it from memory', 'Check it', 'Done'];
+    const head = `<article class="sheet">${stepper(['write', 'check', 'done'].indexOf(step), names)}<em class="tag revise">Revise</em> ${tag(p)}<h2>${p.title}</h2>`;
+    if (step === 'done') {
+      return `${head}<p class="cleared">${wait === null ? 'You have learned this one. It will not come back.' : `Saved. It comes back in ${plural(wait, 'day')}.`}</p>
+        <div class="row"><button class="go" data-do="home">Home</button></div></article>`;
+    }
+    return `${head}${question(p)}
+      <label class="codeLabel" for="code">Your solution, in any language</label>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Start from a blank page. No peeking." ${step === 'check' ? 'readonly' : ''}>${escape(code)}</textarea>
+      ${step === 'write' ? '<div class="row"><button class="go" data-do="redoCheck">I am done, check it</button></div>'
+        : `<h3>Now check it yourself</h3><p><strong>${p.answer}.</strong> ${p.why}</p>${plan(p)}
+        <p>Follow your code line by line with the example. Do you get the output shown above?</p>
+        <div class="row"><button class="go" data-do="redoEnd" data-i="yes">Yes, I got it right</button><button data-do="redoEnd" data-i="no">Not yet, ask me again tomorrow</button></div>`}</article>`;
   }
 
   function desk(g) {
@@ -305,11 +320,11 @@
     $('bit').hidden = playing || $('coach').open;
     root.classList.toggle('busy', !!(g && g.desk));
     $('pause').hidden = !playing;
-    $('backBtn').hidden = !g && !openId && !openTopic;
+    $('homeBtn').hidden = !g && !openId && !openTopic && !redo;
     $('panel').classList.toggle('over', paused);
     // Do not redraw the panel under someone typing their username.
     if (document.activeElement?.id !== 'lcUser') set('panel', paused ? '<h2>Paused</h2><p>The streak will wait.</p><button class="go" data-do="pause">Keep going</button>'
-      : !g ? (openId ? page(openId) : openTopic ? Home.topic(openTopic, Profile.solved) : home()) : { brief, night, end }[g.phase]?.(g) ?? '');
+      : !g ? (redo ? redoPage(redo) : openId ? page(openId) : openTopic ? Home.topic(openTopic, Profile.solved) : home()) : { brief, night, end }[g.phase]?.(g) ?? '');
     hud(g);
     if (!playing) return;
     set('queue', queue(g));
@@ -331,16 +346,16 @@
 
   const ACTIONS = {
     new: () => { daily = false; game = newWeek(0, 1); toast = ''; },
-    home: () => { game = null; openId = null; openTopic = null; },
+    home: () => { game = null; openId = null; openTopic = null; redo = null; paused = false; },
     node: (i) => { openId = i; },
-    topic: (i) => { openTopic = i; openId = null; },
-    // One step back: from a question to its topic, from anything else to the home screen.
-    up: () => {
-      paused = false;
-      if (game) game = null;
-      else if (openId) openId = null;
-      else openTopic = null;
+    redo: (i) => { redo = { id: i, code: '', step: 'write' }; },
+    redoCheck: () => { redo = { ...redo, code: $('code').value, step: 'check' }; },
+    redoEnd: (i) => {
+      const wait = Profile.redone(redo.id, i === 'yes');
+      if (i === 'yes') Profile.addXp(10);
+      redo = { ...redo, step: 'done', wait };
     },
+    topic: (i) => { openTopic = i; openId = null; },
     proceed: () => game.proceed(),
     daily: () => {
       const run = loadDaily();
@@ -373,11 +388,12 @@
     },
     pause: () => { if (paused || (game && game.phase === 'play')) paused = !paused; },
   };
-  const newWeek = (streak, freezes, firstDay = 0) => new Game(PROBLEMS, { firstDay, topics: Plan.TOPICS.map((t) => t.name), solved: Profile.solved, streak, freezes });
+  const newWeek = (streak, freezes, firstDay = 0) => new Game(PROBLEMS, { firstDay, solved: Profile.solved, streak, freezes });
 
   function act(name, i) {
     const from = game;
-    const was = `${openTopic}/${openId}`;
+    const where = () => `${openTopic}/${openId}/${redo?.id}/${redo?.step === 'done'}`;
+    const was = where();
     const xp = game ? game.score : 0;
     Sound.unlock();
     ACTIONS[name](i);
@@ -385,7 +401,7 @@
     after();
     saveDaily();
     render();
-    if (['new', 'daily', 'home', 'day', 'next'].includes(name) || `${openTopic}/${openId}` !== was || !game !== !from) scrollTo(0, 0);
+    if (['new', 'daily', 'home', 'day', 'next'].includes(name) || where() !== was || !game !== !from) scrollTo(0, 0);
   }
 
   function after() {
@@ -420,10 +436,10 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && game && game.phase === 'play' && game.desk?.state !== 'spotted') { paused = true; render(); } });
 
   document.addEventListener('keydown', (e) => {
-    if ($('coach').open || e.target.id === 'lcUser') return;
+    if ($('coach').open || ['lcUser', 'code'].includes(e.target.id)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
-    if (k === 'escape') return act(!game && (openId || openTopic) ? 'up' : 'pause');
+    if (k === 'escape') return act(game ? 'pause' : 'home');
     if (!game || game.phase !== 'play' || paused) return;
     const d = game.desk;
     if (k >= '1' && k <= '9') act(d ? 'answer' : 'pick', Number(k) - 1);

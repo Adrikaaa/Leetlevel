@@ -9,7 +9,6 @@
     { name: 'Saturday', title: 'Slept badly', note: 'Energy drains faster all evening.', len: 240, add: 4, drain: 1.5 },
     { name: 'Sunday', title: 'One day left', note: 'Everything you put off is waiting on the desk.', len: 270, add: 4 },
   ];
-  const OPEN_TOPICS = 3; // how many unfinished topics new problems come from
   const LEVELS = {
     easy: { cost: 7, work: 1.4, options: 2, points: 10 },
     medium: { cost: 13, work: 2.4, options: 3, points: 20 },
@@ -20,8 +19,8 @@
 
   class Game {
     // The week always runs Monday to Sunday. firstDay says which day the player joined on.
-    // topics: names in study order. solved: ids solved in earlier weeks. streak and freezes carry over.
-    constructor(problems, { topics = [], solved = [], streak = 0, freezes = 1, firstDay = 0, rng = Math.random } = {}) {
+    // problems: in study order. solved: ids solved in earlier weeks. streak and freezes carry over.
+    constructor(problems, { solved = [], streak = 0, freezes = 1, firstDay = 0, rng = Math.random } = {}) {
       this.rng = rng;
       this.events = [];
       this.day = firstDay;
@@ -39,8 +38,7 @@
       this.real = []; // problems cracked tonight, to be solved on LeetCode
       this.realSolved = 0;
       this.missed = new Map();
-      const names = [...topics, ...new Set(problems.map((p) => p.topic).filter((a) => !topics.includes(a)))];
-      this.pool = names.map((name) => problems.filter((p) => p.topic === name && !solved.includes(p.id)));
+      this.pool = problems.filter((p) => !p.premium && !solved.includes(p.id));
       this.review = this.shuffle(problems.filter((p) => solved.includes(p.id)));
       this.openDay();
     }
@@ -59,15 +57,9 @@
     get xpToday() { return this.score - this.dawn; }
     get backlog() { return this.queue.length + this.later.length + (this.desk && this.desk.state !== 'spotted' ? 1 : 0); }
 
-    // New problems come in turns from the first few unfinished topics, so the pattern is never
-    // obvious. When the path runs out, old problems come back for revision.
+    // New problems come in study order. When the path runs out, old ones come back for revision.
     draw(count) {
-      const out = [];
-      const open = this.pool.filter((list) => list.length).slice(0, OPEN_TOPICS);
-      for (let i = 0; out.length < count && open.some((list) => list.length); i++) {
-        const p = open[i % open.length].shift();
-        if (p) out.push({ ...p, revise: false });
-      }
+      const out = this.pool.splice(0, count).map((p) => ({ ...p, revise: false }));
       while (out.length < count && this.review.length) out.push({ ...this.review.pop(), revise: true });
       return out;
     }
@@ -97,14 +89,14 @@
     // Runs are saved between days, never in the middle of one.
     save() {
       const { rng, events, missed, pool, ...rest } = this;
-      return { ...rest, missed: [...missed.keys()], pool: pool.map((list) => list.map((p) => p.id)), version: 3 };
+      return { ...rest, missed: [...missed.keys()], pool: pool.map((p) => p.id), version: 4 };
     }
     static load(problems, data, rng = Math.random) {
-      if (data.version !== 3) throw new Error('Saved by an older version');
+      if (data.version !== 4) throw new Error('Saved by an older version');
       const byId = (ids) => ids.map((id) => problems.find((p) => p.id === id)).filter(Boolean);
       const g = Object.assign(Object.create(Game.prototype), data, { rng, events: [] });
       g.missed = new Map(byId(data.missed).map((p) => [p.id, p]));
-      g.pool = data.pool.map(byId);
+      g.pool = byId(data.pool);
       return g;
     }
 
@@ -264,7 +256,7 @@
       const others = (x) => x.id !== p.id;
       this.queue = this.queue.filter(others);
       this.later = this.later.filter(others);
-      this.pool = this.pool.map((list) => list.filter(others));
+      this.pool = this.pool.filter(others);
       this.realSolved++;
       this.score += LEVELS[p.level].points * 2;
       if (this.phase !== 'night') { this.outside = true; this.emit('solved'); return p; }
@@ -299,7 +291,7 @@
     }
   }
 
-  const api = { Game, DAYS, LEVELS, BACKLOG_LIMIT, OPEN_TOPICS };
+  const api = { Game, DAYS, LEVELS, BACKLOG_LIMIT };
   if (typeof module !== 'undefined') module.exports = api;
   else Object.assign(root, api);
 })(typeof window !== 'undefined' ? window : globalThis);

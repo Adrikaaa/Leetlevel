@@ -1,42 +1,11 @@
 // The study roadmap, the progress maths and the built-in coach replies.
 // Used by the coach page and by the server, so both always agree on the numbers.
 (function (root) {
-  // In study order. "goal" is how many problems the roadmap has for that topic.
-  const TOPICS = [
-    { name: 'Hash map', goal: 3, tip: 'counting things and remembering what you have seen' },
-    { name: 'Two pointers', goal: 3, tip: 'sorted arrays, pairs and palindromes' },
-    { name: 'Sliding window', goal: 3, tip: 'the best stretch of an array or string' },
-    { name: 'Prefix sum', goal: 3, tip: 'range totals and subarray sums' },
-    { name: 'Stack', goal: 4, tip: 'matching pairs and "next greater" questions' },
-    { name: 'Binary search', goal: 3, tip: 'sorted data, and searching for the answer itself' },
-    { name: 'Fast and slow pointers', goal: 3, tip: 'linked list loops and midpoints' },
-    { name: 'Breadth-first search', goal: 3, tip: 'trees level by level and fewest steps' },
-    { name: 'Heap', goal: 3, tip: 'top K and "always the smallest"' },
-    { name: 'Backtracking', goal: 3, tip: 'every subset, order or layout' },
-    { name: 'Greedy', goal: 3, tip: 'intervals and choices you never regret' },
-    { name: 'Dynamic programming', goal: 4, tip: 'answers built from smaller answers' },
-    { name: 'Topological sort', goal: 3, tip: 'things that depend on other things' },
-    { name: 'Union find', goal: 3, tip: 'joining groups' },
-    { name: 'Trie', goal: 3, tip: 'words that share a beginning' },
-  ];
-  // How to get from "I know the pattern" to working code, without giving the solution away.
-  const STEPS = {
-    'Hash map': ['Write down what you need to remember about each item.', 'Go through once. Look up first, then store.', 'Try it with repeated values.'],
-    'Two pointers': ['Put one pointer at each end.', 'Decide which comparison tells you which pointer moves.', 'Check when they meet, and with only one or two items.'],
-    'Sliding window': ['Say in one line what makes a window valid.', 'Move the right edge to grow, and the left edge to fix it.', 'Update your best answer at the right moment: while valid, or just after fixing.'],
-    'Prefix sum': ['Build the running total by hand for a small example.', 'Write one stretch as a difference of two totals.', 'Check a stretch that starts at the very first item.'],
-    Stack: ['Decide what waits on the stack, and why.', 'Say what makes the top item leave.', 'Check what should happen to anything still left at the end.'],
-    'Binary search': ['Write the yes or no question that flips once.', 'Pick your low and high limits, then halve.', 'Test with one item, two items and no match.'],
-    'Fast and slow pointers': ['Move one pointer one step and the other two.', 'Decide what it means when they meet, or when the fast one runs out.', 'Test a very short chain.'],
-    'Breadth-first search': ['Put the starting point in a queue and mark it visited.', 'Handle one full level before the next.', 'Mark things visited when they join the queue, not when they leave.'],
-    Heap: ['Decide what the heap keeps, and which item sits on top.', 'After each new item, remove whatever no longer belongs.', 'Check what happens before the heap is full.'],
-    Backtracking: ['Draw the first two levels of choices.', 'Write it as: choose, go deeper, undo.', 'Decide when a branch is finished and when to give up early.'],
-    Greedy: ['Find the one choice that never hurts you later.', 'Go through once, keeping only what that choice needs.', 'Try to break it with a small awkward example.'],
-    'Dynamic programming': ['Say in one sentence what one saved answer means.', 'Write how it comes from smaller answers.', 'Fill in the smallest cases by hand, then build up.'],
-    'Topological sort': ['Count what each item is still waiting for.', 'Start with the ones waiting for nothing.', 'Each time you take one, update the ones that depended on it.'],
-    'Union find': ['Give every item its own group.', 'For each link, find both groups and join them.', 'Decide what it means when both ends are already together.'],
-    Trie: ['Give each node its next letters and an "end of word" mark.', 'Walk one letter at a time, adding nodes when you insert.', 'Check the difference between a whole word and just a beginning.'],
-  };
+  const node = typeof module !== 'undefined';
+  const SHEET = node ? require('./sheet.js') : root.SHEET;
+  const PATTERNS = node ? require('./patterns.js') : root.PATTERNS;
+  // In study order. "goal" is how many problems the topic has, without the ones that need LeetCode Premium.
+  const TOPICS = SHEET.map(({ name, tip, list }) => ({ name, tip, goal: list.filter((p) => !p.premium).length }));
   const whole = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0));
 
   // Accepts anything (it may come from a browser) and returns only safe, known values.
@@ -44,7 +13,7 @@
     const src = p && typeof p === 'object' ? p : {};
     const done = {};
     for (const t of TOPICS) done[t.name] = whole(src.done && src.done[t.name], 999);
-    const weak = TOPICS.map((t) => t.name).filter((n) => Array.isArray(src.weak) && src.weak.includes(n));
+    const weak = Object.keys(PATTERNS).filter((n) => Array.isArray(src.weak) && src.weak.includes(n));
     return { done, weak, pace: whole(src.pace, 10) || 1 };
   }
 
@@ -60,12 +29,13 @@
   const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   const ALIASES = {
-    'Hash map': /hash ?(map|set|table)|hashing|dictionary/, 'Two pointers': /two[- ]pointers?/, 'Sliding window': /sliding|window/,
-    'Prefix sum': /prefix sums?/, Stack: /\bstacks?\b/, 'Binary search': /binary search/, 'Fast and slow pointers': /fast and slow|slow and fast|linked lists?/,
-    'Breadth-first search': /\bbfs\b|breadth|graphs?\b|\btrees?\b/, Heap: /\bheaps?\b|priority queue/, Backtracking: /backtrack|recursion/, Greedy: /greedy/,
-    'Dynamic programming': /\bdp\b|dynamic/, 'Topological sort': /topolog|topo sort/, 'Union find': /union|disjoint|\bdsu\b/, Trie: /\btries?\b/,
+    'Learn the basics': /\bbasics?\b|\bmaths?\b/, Arrays: /\barrays?\b/, 'Binary search': /binary search(?! tree)/, Strings: /\bstrings?\b/,
+    'Linked lists': /linked ?lists?/, Recursion: /recursi|backtrack/, 'Bit manipulation': /bit manipulation|bitwise|\bxor\b/,
+    'Stacks and queues': /\bstacks?\b|(?<!priority )\bqueues?\b/, 'Sliding window and two pointers': /sliding|window|two[- ]pointers?/, Heaps: /\bheaps?\b|priority queue/,
+    Greedy: /greedy/, 'Binary trees': /(?<!search )\btrees?\b/, 'Binary search trees': /\bbsts?\b|search trees?/, Graphs: /\bgraphs?\b|\bbfs\b|\bdfs\b/,
+    'Dynamic programming': /\bdp\b|dynamic/, Tries: /\btries?\b/,
   };
-  const findTopic = (q) => (TOPICS.find((t) => ALIASES[t.name].test(q)) || {}).name || null;
+  const findTopic = (q) => (TOPICS.find((t) => ALIASES[t.name]?.test(q)) || {}).name || null;
 
   // Clues in how a problem is worded: [words, pattern, question to think about, next nudge].
   const CLUES = [
@@ -145,7 +115,7 @@
     return 'I can plan today, show what is left, or help you get unstuck. For a hint, describe the problem: what you are given and what you have to find.';
   }
 
-  const api = { TOPICS, STEPS, clean, stats, readLog, reply };
-  if (typeof module !== 'undefined') module.exports = api;
+  const api = { TOPICS, clean, stats, readLog, reply };
+  if (node) module.exports = api;
   else root.Plan = api;
 })(typeof window !== 'undefined' ? window : globalThis);

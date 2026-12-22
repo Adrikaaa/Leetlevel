@@ -18,7 +18,7 @@ button:disabled { opacity: .45; cursor: default; }
 kbd { font: 700 13px Atkinson, sans-serif; border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; margin-right: 8px; opacity: .7; }
 #game { min-height: 100%; display: flex; flex-direction: column; position: relative; }
 
-#hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px clamp(12px, 2.5vw, 40px); background: var(--deep); }
+#hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px clamp(12px, 2.5vw, 40px); background: var(--deep); }
 .when { display: flex; flex-direction: column; min-width: 92px; }
 .when strong { font-size: 22px; }
 #clock { font-variant-numeric: tabular-nums; }
@@ -186,7 +186,13 @@ summary { cursor: pointer; min-height: 32px; font-weight: 700; }
 #streak.lit { background: #ff7a3d; border-color: var(--sun); color: var(--ink); }
 #streak.lit img { animation: flicker .8s steps(2) infinite; }
 @keyframes flicker { 50% { transform: scale(1.08) translateY(-3px); } }
-#backBtn { background: var(--sun); }
+#homeBtn { background: var(--sun); display: inline-flex; align-items: center; gap: 8px; font-size: 18px; }
+.crumb { background: none; box-shadow: none; color: var(--sun); text-decoration: underline; padding-inline: 0; }
+.crumb:hover:not(:disabled) { background: none; color: var(--mint); }
+.today .redo { background: var(--red); }
+.codeLabel { display: block; font-size: 20px; font-weight: 700; margin: 18px 0 8px; }
+#code { display: block; width: 100%; min-height: 300px; resize: vertical; padding: 14px; background: var(--deep); color: var(--paper); border: 0; border-radius: 4px; font: 16px/1.5 ui-monospace, Consolas, Menlo, monospace; tab-size: 4; }
+#code:focus-visible { outline: 4px solid var(--sun); }
 /* A topic page: its questions in order, in as many columns as fit. */
 .topic header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
 #panel .topic h2 { font-size: 40px; }
@@ -237,3 +243,5 @@ button.mascot:hover:not(:disabled) { background: none; }
   #panel .path .map h2 { margin-top: 0; }
   .sheet .show { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* In the pixel font Z looks like 2, so question names and the sheet's name use the text font. */
+#panel .sheet h2, #desk h2, #panel .map h2 { font-family: Atkinson, sans-serif; line-height: 1.2; }

@@ -3,24 +3,23 @@ const assert = require('node:assert');
 const PROBLEMS = require('../js/problems.js');
 const { Game, DAYS, LEVELS } = require('../js/engine.js');
 
-const topics = require('../js/plan.js').TOPICS.map((t) => t.name);
-const start = (options) => { const g = new Game(PROBLEMS, { topics, ...options }); g.startDay(); return g; };
+const start = (options) => { const g = new Game(PROBLEMS, options); g.startDay(); return g; };
 const run = (g, s) => { for (let t = 0; t < s; t += 0.05) g.tick(0.05); };
 const right = (g) => g.answer(g.desk.options.indexOf(g.desk.p.answer));
 const spot = (g, i = 0) => { g.pick(i); right(g); run(g, 7); g.proceed(); };
 const wrong = (g) => g.answer(g.desk.options.findIndex((o) => o !== g.desk.p.answer));
 
-test('every problem has a full question with an example and a picture', () => {
-  const QUESTIONS = require('../js/questions.js');
+test('every problem has a summary and an example', () => {
+  const { QUESTIONS } = PROBLEMS;
   assert.equal(Object.keys(QUESTIONS).length, PROBLEMS.length);
   for (const p of PROBLEMS) {
     const q = QUESTIONS[p.id];
-    assert.ok(q && q.ask.length > 60 && q.ex.length && q.ex.every((e) => e.length >= 2) && q.pic, p.title);
+    assert.ok(q && q.ask.length > 40 && q.ex.length && q.ex.every((e) => e.length >= 2), p.title);
   }
 });
 
 test('a week joined on Tuesday still ends on Sunday', () => {
-  const g = new Game(PROBLEMS, { topics, firstDay: 1 });
+  const g = new Game(PROBLEMS, { firstDay: 1 });
   assert.equal(g.today.name, 'Tuesday'); assert.equal(g.today.title, 'Fresh start');
   let days = 0;
   while (g.phase !== 'end') { g.startDay(); spot(g); g.sleepNow(); g.solvedForReal(g.real[0].id); g.nextDay(); days++; }
@@ -29,9 +28,9 @@ test('a week joined on Tuesday still ends on Sunday', () => {
 
 test('solving from the roadmap counts for today', () => {
   const pick = PROBLEMS.find((p) => p.id === 'two-sum');
-  const before = new Game(PROBLEMS, { topics });
+  const before = new Game(PROBLEMS);
   before.solvedOutside(pick);
-  assert.ok(![...before.queue, ...before.pool.flat()].some((p) => p.id === pick.id));
+  assert.ok(![...before.queue, ...before.pool].some((p) => p.id === pick.id));
   before.skipDay();
   assert.equal(before.marks[0], true); assert.equal(before.streak, 1); assert.equal(before.freezes, 1);
 
@@ -94,9 +93,11 @@ test('without a freeze a missed day resets the streak', () => {
   assert.deepEqual(g.marks, [false]); assert.equal(g.streak, 0); assert.equal(g.phase, 'night');
 });
 
-test('new problems follow the path and mix the open topics', () => {
+test('new problems follow the sheet and skip LeetCode Premium', () => {
   const g = start();
-  assert.deepEqual(new Set(g.queue.map((p) => p.answer)), new Set(topics.slice(0, 3)));
+  const free = PROBLEMS.filter((p) => !p.premium);
+  assert.deepEqual(new Set(g.queue.map((p) => p.id)), new Set(free.slice(0, DAYS[0].add).map((p) => p.id)));
+  assert.ok(!g.pool.some((p) => p.premium));
   const all = start({ solved: PROBLEMS.map((p) => p.id) });
   assert.equal(all.queue.length, DAYS[0].add);
   assert.ok(all.queue.every((p) => p.revise));

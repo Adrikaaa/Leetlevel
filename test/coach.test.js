@@ -2,18 +2,20 @@ const test = require('node:test');
 const assert = require('node:assert');
 const Plan = require('../js/plan.js');
 const PROBLEMS = require('../js/problems.js');
+const PATTERNS = require('../js/patterns.js');
 
-test('every pattern in the game is on the roadmap', () => {
-  const names = Plan.TOPICS.map((t) => t.name);
-  for (const p of PROBLEMS) assert.ok(names.includes(p.answer), p.answer);
-  for (const t of Plan.TOPICS) {
-    assert.equal(t.goal, PROBLEMS.filter((p) => p.answer === t.name).length, t.name);
-    assert.equal(Plan.STEPS[t.name].length, 3, t.name);
+test('the roadmap is the sheet, and every pattern has a plan', () => {
+  assert.equal(Plan.TOPICS.length, 17);
+  assert.equal(PROBLEMS.length, 249);
+  assert.equal(Plan.TOPICS.reduce((n, t) => n + t.goal, 0), PROBLEMS.filter((p) => !p.premium).length);
+  for (const p of PROBLEMS) {
+    assert.equal(PATTERNS[p.answer].steps.length, 3, p.title);
+    assert.ok(p.wrong.every((w) => PATTERNS[w]), p.title);
   }
 });
 
 test('progress adds up and ignores bad input', () => {
-  const s = Plan.stats({ done: { 'Hash map': 2, Stack: -3, junk: 9 }, pace: 2, weak: ['Heap', '<b>'] });
+  const s = Plan.stats({ done: { Arrays: 2, Heaps: -3, junk: 9 }, pace: 2, weak: ['Heap', '<b>'] });
   assert.equal(s.done, 2);
   assert.equal(s.left, s.total - 2);
   assert.equal(s.days, Math.ceil(s.left / 2));
@@ -41,10 +43,10 @@ test('the endpoint sends a system prompt with progress and keeps the key private
       return Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hello' }], usage: {} });
     };
     assert.equal((await ask({ messages: [{ role: 'system', content: 'x' }] })).status, 400);
-    const res = await ask({ messages: [{ role: 'user', content: 'hi' }], progress: { done: { 'Hash map': 3 } } });
+    const res = await ask({ messages: [{ role: 'user', content: 'hi' }], progress: { done: { Arrays: 3 } } });
     assert.deepEqual(await res.json(), { reply: 'Hello' });
     assert.match(sent.system, /Never give the solution/);
-    assert.match(sent.system, /Hash map 3\/3/);
+    assert.match(sent.system, /Arrays 3\/27/);
   } finally {
     globalThis.fetch = real;
     if (key === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = key;
@@ -52,9 +54,9 @@ test('the endpoint sends a system prompt with progress and keeps the key private
 });
 
 test('the coach records solved problems from chat, but not questions or wishes', () => {
-  assert.deepEqual(Plan.readLog('I solved 3 stack problems', {}), { topic: 'Stack', count: 3 });
+  assert.deepEqual(Plan.readLog('I solved 3 stack problems', {}), { topic: 'Stacks and queues', count: 3 });
   assert.deepEqual(Plan.readLog('did two dp questions today', {}), { topic: 'Dynamic programming', count: 2 });
-  assert.deepEqual(Plan.readLog('finished an easy one', {}), { topic: 'Hash map', count: 1 });
+  assert.deepEqual(Plan.readLog('finished an easy one', {}), { topic: 'Learn the basics', count: 1 });
   for (const t of ['how many have I solved?', "I haven't solved 2 problems", 'I did 2 hours of study', 'I want to have done 5 problems']) assert.equal(Plan.readLog(t, {}), null, t);
 });
 
